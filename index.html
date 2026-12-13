@@ -49,7 +49,7 @@ function showMenu(){
  navigation.replaceChildren(node('h2',selectedModule||'Menú principal'));
  if(selectedModule){const b=node('button','← Menú principal');b.onclick=()=>{selectedModule='';showMenu()};navigation.append(b);}
  const choices=selectedModule?modules[selectedModule]:Object.keys(modules).map(x=>[x]);
- for(const choice of choices){const b=node('button',choice[0]);b.style.cssText='display:block;width:100%;margin:8px 0;text-align:left';b.onclick=()=>{if(!selectedModule){selectedModule=choice[0];showMenu()}else{selectedView=choice;current=choice[1];render().catch(e=>msg(e.message))}};navigation.append(b)}
+ for(const choice of choices){const b=node('button',choice[0]);b.style.cssText='display:block;width:100%;margin:8px 0;text-align:left';b.onclick=()=>{if(!selectedModule){if(choice[0]==='Inventario'){openCreativeInventory();return}selectedModule=choice[0];showMenu()}else{selectedView=choice;current=choice[1];render().catch(e=>msg(e.message))}};navigation.append(b)}
 }
 render=async function(){
  if(!selectedView){showMenu();return}
@@ -68,6 +68,35 @@ render=async function(){
  }
  }else if(current==='movimientos_inventario'){$('entry').hidden=mode==='history';$('records').hidden=mode!=='history';}
  else if(mode==='dashboard'){detail.hidden=true;}
+};
+window.creativeInventoryUser=()=>session?.user?.email||'Creative';
+window.closeCreativeInventory=()=>{document.getElementById('creative-inventory-frame')?.remove();navigation.hidden=false;$('logout').hidden=false;selectedModule='';showMenu()};
+function openCreativeInventory(){navigation.hidden=true;detail.hidden=true;dashboard.hidden=true;dashboardTitle.hidden=true;$('logout').hidden=true;const f=node('iframe');f.id='creative-inventory-frame';f.src='inventario-v2.html';f.style.cssText='width:100%;height:85vh;border:0;border-radius:12px';navigation.after(f)}
+window.creativeInventory=async(method,t,q='',data)=>{
+if(!session?.access_token)throw Error('Sesión requerida');
+const rows=Array.isArray(data)?data:[data];
+const query=new URLSearchParams(q);
+const id=(query.get('id')||query.get('product_id')||'').replace(/^eq\./,'');
+const path=(table,filter='')=>'/rest/v1/'+table+(filter?'?'+filter:'');
+const products=()=>request(path('inventario','select=*&order=nombre'));
+const moves=()=>request(path('movimientos_inventario','select=*&order=creado.desc'));
+if(t==='products'){
+ if(method==='GET')return (await products()).map(p=>({id:p.id,project_id:'creative',name:p.nombre,unit:p.unidad,expected_monthly:p.minimo,cost:p.costo_unitario}));
+ if(method==='POST'||method==='PATCH'){const payload=rows.map(p=>({...(method==='POST'?{id:p.id}:{}),nombre:p.name,unidad:p.unit||'unidad',minimo:p.expected_monthly||0,...(p.cost!==undefined?{costo_unitario:p.cost}:{})}));return request(path('inventario',method==='PATCH'?'id=eq.'+encodeURIComponent(id):''),method,Array.isArray(data)?payload:payload[0])}
+ if(method==='DELETE'&&id)return request(path('inventario','id=eq.'+encodeURIComponent(id)),method);
+}
+if(t==='movements'){
+ if(method==='GET'){let r=(await moves()).map(m=>({id:m.id,project_id:'creative',product_id:m.articulo_id,type:m.cantidad>0?'entrada':'salida',qty:Math.abs(m.cantidad),date:m.fecha,responsable:m.concepto,created_at:m.creado}));for(const [k,v] of query){if(k==='type')r=r.filter(m=>m.type===v.slice(3));if(k==='date')r=r.filter(m=>v.startsWith('gte.')?m.date>=v.slice(4):m.date<=v.slice(4));}if(query.get('order')?.startsWith('date'))r.sort((a,b)=>a.date.localeCompare(b.date)||a.created_at.localeCompare(b.created_at));return r.slice(0,Number(query.get('limit'))||r.length)}
+ if(method==='POST')return request(path('movimientos_inventario'),method,rows.map(m=>({articulo_id:m.product_id,fecha:m.date,cantidad:m.type==='salida'?-Number(m.qty):Number(m.qty),concepto:m.responsable||'Movimiento'})));
+ if(method==='DELETE'&&id)return request(path('movimientos_inventario','articulo_id=eq.'+encodeURIComponent(id)),method);
+}
+if(t==='stock'){
+ const all=await moves(), ps=await products(), totals=Object.fromEntries(ps.map(p=>[p.id,0]));for(const m of all)totals[m.articulo_id]=(totals[m.articulo_id]||0)+Number(m.cantidad);
+ if(method==='GET')return Object.entries(totals).map(([product_id,qty])=>({project_id:'creative',product_id,qty}));
+ if(method==='POST'){const changes=rows.map(r=>({articulo_id:r.product_id,cantidad:Number(r.qty)-(totals[r.product_id]||0),concepto:'Ajuste de existencias · '+window.creativeInventoryUser()})).filter(r=>Math.abs(r.cantidad)>0.000001);if(changes.length)return request(path('movimientos_inventario'),'POST',changes);return []}
+ if(method==='DELETE')return [];
+}
+throw Error('Operación no disponible: '+t);
 };
 showMenu();
 </script></body></html>
