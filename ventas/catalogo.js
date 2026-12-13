@@ -1,4 +1,4 @@
-import { el, button, params } from './controles.js';
+import { el, button } from './controles.js';
 
 const size = 20;
 
@@ -27,15 +27,11 @@ export function browseCatalog({ content, request, tell, close, backLabel = 'Volv
   async function load(offset = 0) {
     const current = ++catalogSerial;
     const query = search.elements.query.value.trim();
-    const filter = { select: 'id,nombre,unidad', order: 'nombre.asc,id.asc',
-      limit: String(size + 1), offset: String(offset) };
-    // PostgREST accepts * as the ILIKE wildcard. Escape user-supplied wildcard characters.
-    if (query) filter.nombre = 'ilike.*' + query.replace(/[\\%_*]/g, '\\$&') + '*';
     tell('Buscando artículos…');
     results.replaceChildren();
     pager.replaceChildren();
     try {
-      const entries = await request('/rest/v1/inventario' + params(filter));
+      const entries = await request('/rest/v1/rpc/creative_catalogo', 'POST', { p_buscar: query, p_desde: offset, p_limite: size + 1 });
       if (!catalog.isConnected || current !== catalogSerial) return;
       tell(entries.length ? '' : 'No se encontraron artículos. Podés agregar una línea manual.');
       for (const product of entries.slice(0, size)) {
