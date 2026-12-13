@@ -34,9 +34,8 @@ render=async function(){await renderInventoryBase();if(current!=='movimientos_in
 const compactRender=render;render=async function(){await compactRender();const form=$('entry'),records=$('records');document.getElementById('inventory-register-toggle')?.remove();form.hidden=false;records.hidden=false;if(current!=='inventario')return;form.hidden=true;records.hidden=true;const toggle=node('button','＋ Nuevo artículo');toggle.id='inventory-register-toggle';toggle.onclick=()=>{form.hidden=!form.hidden;toggle.textContent=form.hidden?'＋ Nuevo artículo':'Cerrar registro'};form.before(toggle);const panel=$('inventory-summary');if(!panel)return;panel.querySelector('h2').textContent='Existencias';for(const card of panel.querySelectorAll('article')){const count=card.querySelector('form');if(count){const d=node('details');d.append(node('summary','Conteo físico y ajuste'));count.before(d);d.append(count);}}const search=node('input');search.placeholder='Buscar artículo';search.setAttribute('aria-label','Buscar artículo');panel.querySelector('h2').after(search);search.oninput=()=>{for(const card of panel.querySelectorAll('article'))card.hidden=!card.querySelector('strong').textContent.toLocaleLowerCase().includes(search.value.toLocaleLowerCase())};};
 const baseRender=render;
 const modules={
- 'Pedidos':[],
  'Inventario':[['Catálogo de artículos','inventario','catalog'],['Existencias','inventario','stock'],['Registrar movimiento','movimientos_inventario','form'],['Historial de movimientos','movimientos_inventario','history'],['Conteo físico','inventario','count'],['Reportes Excel','inventario','report']],
- 'Compras y proveedores':[['Proveedores','proveedores'],['Cotizaciones de proveedores','cotizaciones'],['Compras','compras']],
+ 'Compras y proveedores':[['Pedidos','pedidos'],['Proveedores','proveedores'],['Cotizaciones de proveedores','cotizaciones'],['Compras','compras']],
  'Finanzas':[['Préstamos','prestamos'],['Cuotas','cuotas'],['Abonos','abonos'],['Ingresos y egresos','movimientos_financieros'],['Resumen de inversión','prestamos','dashboard']],
  'Activos':[['Maquinaria y activos','activos']]
 };
@@ -50,7 +49,7 @@ function showMenu(){
  navigation.replaceChildren(node('h2',selectedModule||'Menú principal'));
  if(selectedModule){const b=node('button','← Menú principal');b.onclick=()=>{selectedModule='';showMenu()};navigation.append(b);}
  const choices=selectedModule?modules[selectedModule]:Object.keys(modules).map(x=>[x]);
- for(const choice of choices){const b=node('button',choice[0]);b.style.cssText='display:block;width:100%;margin:8px 0;text-align:left';b.onclick=()=>{if(!selectedModule){if(choice[0]==='Inventario'){openCreativeInventory();return}if(choice[0]==='Pedidos'){openCreativeInventory('pedidos-v2.html');return}selectedModule=choice[0];showMenu()}else{selectedView=choice;current=choice[1];render().catch(e=>msg(e.message))}};navigation.append(b)}
+ for(const choice of choices){const b=node('button',choice[0]);b.style.cssText='display:block;width:100%;margin:8px 0;text-align:left';b.onclick=()=>{if(!selectedModule){if(choice[0]==='Inventario'){openCreativeInventory();return}selectedModule=choice[0];showMenu()}else{if(choice[1]==='pedidos'){openCreativeInventory('pedidos-v2.html?v=5');return}selectedView=choice;current=choice[1];render().catch(e=>msg(e.message))}};navigation.append(b)}
 }
 render=async function(){
  if(!selectedView){showMenu();return}
