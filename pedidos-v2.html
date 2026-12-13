@@ -1,0 +1,2718 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LillyTech Creative — Pedidos</title>
+
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0F1117;
+    --surface: #1A1D27;
+    --border: #2A2D3A;
+    --text: #E8E9EF;
+    --muted: #6B7080;
+    --accent: #2ECC8A;
+    --accent-light: #0D2E1E;
+    --danger: #E05555;
+    --danger-light: #2A1010;
+    --warning: #F0A050;
+    --warning-light: #2A1A08;
+    --epp: #9B8FEF;
+    --epp-light: #1E1A3A;
+    --quim: #38BDF8;
+    --quim-light: #0C2030;
+    --sum: #2ECC8A;
+    --sum-light: #0D2E1E;
+    --uni: #F472B6;
+    --uni-light: #2A1020;
+    --over: #FBBF24;
+    --over-light: #2A1E08;
+    --radius: 10px;
+    --shadow: 0 2px 8px rgba(0,0,0,0.4);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  
+  body {
+    color-scheme: dark;
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-logo { font-size: 15px; font-weight: 600; letter-spacing: -0.3px; }
+  .header-logo span { color: var(--accent); }
+  .header-user { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
+  .user-badge { width: 30px; height: 30px; border-radius: 50%; background: var(--accent-light); color: var(--accent); display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 12px; }
+
+  /* ── LOGIN ── */
+  #login-screen {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg);
+  }
+  .login-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 40px;
+    width: 360px;
+    box-shadow: var(--shadow);
+  }
+  .login-logo { font-size: 22px; font-weight: 600; margin-bottom: 6px; }
+  .login-logo span { color: var(--accent); }
+  .login-sub { color: var(--muted); font-size: 13px; margin-bottom: 28px; }
+  .form-group { margin-bottom: 16px; }
+  .form-group label { display: block; font-size: 12px; font-weight: 500; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .form-group input, .form-group select {
+    width: 100%; padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    color: var(--text);
+    background: var(--bg);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .form-group input:focus, .form-group select:focus { border-color: var(--accent); background: var(--surface); }
+  .btn-primary {
+    width: 100%; padding: 11px;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: var(--radius);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .btn-primary:hover { opacity: 0.88; }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+  .error-msg { color: var(--danger); font-size: 12px; margin-top: 10px; text-align: center; }
+
+  /* ── LAYOUT PRINCIPAL ── */
+  #app-screen { display: none; }
+  .app-layout {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 20px;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px;
+  }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+    box-shadow: var(--shadow);
+    margin-bottom: 16px;
+  }
+  .card-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  /* ── SELECTOR PROYECTO ── */
+  .project-selector select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1.5px solid var(--accent);
+    border-radius: var(--radius);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text);
+    background: var(--surface);
+    outline: none;
+    cursor: pointer;
+    color-scheme: dark;
+  }
+
+  /* ── BÚSQUEDA ── */
+  .search-wrap { position: relative; margin-bottom: 10px; }
+  .search-wrap input {
+    width: 100%;
+    padding: 9px 12px 9px 36px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    color: var(--text);
+    outline: none;
+    background: var(--bg);
+    transition: border-color 0.15s;
+    color-scheme: dark;
+  }
+  .search-wrap input:focus { border-color: var(--accent); background: var(--surface); }
+  .search-icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 16px; pointer-events: none; }
+  
+  .search-results {
+    max-height: 220px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    display: none;
+  }
+  .search-results.visible { display: block; }
+  .search-item {
+    padding: 9px 12px;
+    cursor: pointer;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    transition: background 0.1s;
+  }
+  .search-item:last-child { border-bottom: none; }
+  .search-item:hover { background: var(--bg); }
+  .search-item-info { flex: 1; min-width: 0; }
+  .search-item-code { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted); }
+  .search-item-name { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .search-item-price { font-size: 13px; font-weight: 500; color: var(--accent); white-space: nowrap; }
+
+  /* ── LÍNEA BADGE ── */
+  .linea-badge {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 20px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+  }
+  .linea-EPP { background: var(--epp-light); color: var(--epp); }
+  .linea-Quimicos { background: var(--quim-light); color: var(--quim); }
+  .linea-Suministros { background: var(--sum-light); color: var(--sum); }
+  .linea-Uniformes { background: var(--uni-light); color: var(--uni); }
+  .linea-Overhead { background: var(--over-light); color: var(--over); }
+
+  /* ── TABLA DE PEDIDO ── */
+  .order-table-wrap { overflow-x: auto; }
+  .order-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .order-table th {
+    text-align: left;
+    padding: 6px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    border-bottom: 1px solid var(--border);
+  }
+  .order-table td {
+    padding: 7px 8px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  .order-table tr:last-child td { border-bottom: none; }
+  .order-table tr:hover td { background: var(--bg); }
+
+  .qty-control { display: flex; align-items: center; gap: 4px; }
+  .qty-btn {
+    width: 24px; height: 24px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg);
+    cursor: pointer;
+    font-size: 14px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text);
+    transition: background 0.1s;
+    flex-shrink: 0;
+  }
+  .qty-btn:hover { background: var(--border); }
+  .qty-input {
+    width: 42px;
+    text-align: center;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 3px 4px;
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: var(--text);
+    background: var(--surface);
+    outline: none;
+    color-scheme: dark;
+  }
+  .qty-input:focus { border-color: var(--accent); }
+  
+  .btn-remove {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--muted);
+    padding: 3px;
+    border-radius: 4px;
+    display: flex; align-items: center;
+    transition: color 0.1s;
+  }
+  .btn-remove:hover { color: var(--danger); }
+
+  .subtotal-cell { font-family: 'DM Mono', monospace; font-size: 12px; font-weight: 500; text-align: right; }
+  .empty-order { text-align: center; padding: 30px; color: var(--muted); font-size: 13px; }
+  
+  .order-summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 8px 0;
+    border-top: 2px solid var(--border);
+    margin-top: 4px;
+  }
+  .order-count { font-size: 12px; color: var(--muted); }
+  .order-total { font-size: 16px; font-weight: 600; }
+
+  /* ── COMPRA AL GASTO ── */
+  .gasto-form { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 8px; align-items: end; }
+  .gasto-form input, .gasto-form select {
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    color: var(--text);
+    outline: none;
+    background: var(--bg);
+    color-scheme: dark;
+  }
+  .gasto-form input:focus, .gasto-form select:focus { border-color: var(--accent); }
+  .btn-add-gasto {
+    padding: 8px 14px;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: var(--radius);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: opacity 0.15s;
+  }
+  .btn-add-gasto:hover { opacity: 0.88; }
+
+  /* ── PRESUPUESTO ── */
+  .budget-item { margin-bottom: 14px; }
+  .budget-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+  .budget-label { font-size: 12px; font-weight: 500; }
+  .budget-amounts { font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; }
+  .budget-bar-bg { height: 6px; background: var(--border); border-radius: 10px; overflow: hidden; }
+  .budget-bar-fill { height: 100%; border-radius: 10px; transition: width 0.3s; }
+  .budget-bar-fill.ok { background: var(--accent); }
+  .budget-bar-fill.warning { background: var(--warning); }
+  .budget-bar-fill.danger { background: var(--danger); }
+  .budget-over { font-size: 11px; color: var(--danger); font-weight: 500; margin-top: 3px; }
+
+  /* ── BOTÓN ENVIAR ── */
+  .btn-send {
+    width: 100%;
+    padding: 13px;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: var(--radius);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.15s;
+    margin-top: 4px;
+    letter-spacing: 0.2px;
+  }
+  .btn-send:hover { opacity: 0.88; }
+  .btn-send:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  /* ── HISTORIAL ── */
+  .history-item {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+  }
+  .history-item:last-child { border-bottom: none; }
+  .history-item:hover .history-title { color: var(--accent); }
+  .history-header { display: flex; justify-content: space-between; align-items: flex-start; }
+  .history-title { font-size: 13px; font-weight: 500; }
+  .history-total { font-size: 13px; font-family: 'DM Mono', monospace; font-weight: 500; }
+  .history-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .history-empty { text-align: center; padding: 20px; color: var(--muted); font-size: 13px; }
+
+  /* ── ADMIN ── */
+  #admin-screen { display: none; }
+  .admin-layout { max-width: 900px; margin: 0 auto; padding: 20px; }
+  .admin-tabs { display: flex; gap: 4px; margin-bottom: 20px; }
+  .admin-tab {
+    padding: 8px 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    transition: all 0.15s;
+  }
+  .admin-tab.active { background: var(--accent); color: white; border-color: var(--accent); }
+
+  .admin-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .admin-table th {
+    text-align: left;
+    padding: 8px 12px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    border-bottom: 2px solid var(--border);
+    background: var(--bg);
+  }
+  .admin-table td {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  .admin-table tr:hover td { background: var(--bg); }
+  .editable-price {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    padding: 4px 6px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    width: 100px;
+    text-align: right;
+    background: transparent;
+    outline: none;
+  }
+  .editable-price:hover { border-color: var(--border); background: var(--bg); }
+  .editable-price:focus { border-color: var(--accent); background: var(--surface); }
+  .btn-save-price {
+    padding: 3px 10px;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: pointer;
+    display: none;
+  }
+  .row-actions { display: flex; gap: 6px; justify-content: center; align-items: center; }
+  .btn-row {
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    transition: all 0.12s;
+    white-space: nowrap;
+  }
+  .btn-row:hover { background: var(--surface); border-color: var(--accent); }
+  .btn-row.danger:hover { border-color: var(--danger); color: var(--danger); }
+
+  /* BUDGET ADMIN */
+  .budget-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+  .budget-card { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; }
+  .budget-card-title { font-size: 13px; font-weight: 600; margin-bottom: 12px; }
+  .budget-line-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .budget-line-label { font-size: 12px; width: 90px; flex-shrink: 0; }
+  .budget-line-input {
+    flex: 1;
+    padding: 5px 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--text);
+    outline: none;
+    background: var(--surface);
+    color-scheme: dark;
+  }
+  .budget-line-input:focus { border-color: var(--accent); }
+  .btn-save-budget {
+    width: 100%;
+    margin-top: 6px;
+    padding: 7px;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .btn-save-budget:hover { opacity: 0.88; }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    padding: 12px 18px;
+    border-radius: var(--radius);
+    font-size: 13px;
+    font-weight: 500;
+    color: white;
+    z-index: 9999;
+    transform: translateY(80px);
+    opacity: 0;
+    transition: all 0.25s;
+    max-width: 320px;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.success { background: var(--accent); }
+  .toast.error { background: var(--danger); }
+  .toast.warning { background: var(--warning); }
+
+  /* ── NAV ADMIN ── */
+  .nav-admin-btn {
+    padding: 6px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+    color: var(--text);
+  }
+  .nav-admin-btn:hover { background: var(--bg); }
+
+  /* ── SPINNER ── */
+  .spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.4); border-top-color: white; border-radius: 50%; animation: spin 0.6s linear infinite; vertical-align: middle; margin-right: 6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 768px) {
+    .app-layout { grid-template-columns: 1fr; }
+    .gasto-form { grid-template-columns: 1fr 1fr; }
+  }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+ :root{--bg:#102e36;--surface:#173f49;--accent:#39d6c5;--accent-light:#164d50;--text:#fff7e8;--border:#37616a}.app-layout{display:block;max-width:980px;margin:auto}.project-selector,#uber-consolidado,#btn-admin-toggle{display:none!important}.creative-nav{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;padding:12px;max-width:980px;margin:auto}.creative-nav button{padding:12px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:10px}.creative-nav button.active{border-color:var(--accent);color:var(--accent)}.order-table-wrap{overflow:auto} </style>
+</head>
+<body>
+
+<!-- ═══ LOGIN ═══ -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-logo">SBM <span>Pedidos</span></div>
+    <div class="login-sub">Ingresá con tu correo y PIN</div>
+    <div class="form-group">
+      <label>Correo</label>
+      <input type="email" id="login-email" placeholder="usuario@sbm.com" />
+    </div>
+    <div class="form-group">
+      <label>PIN</label>
+      <input type="password" id="login-pin" placeholder="••••" maxlength="6" />
+    </div>
+    <button class="btn-primary" id="btn-login" onclick="doLogin()">Ingresar</button>
+    <div class="error-msg" id="login-error"></div>
+  </div>
+</div>
+
+<!-- ═══ HEADER ═══ -->
+<div class="header" id="main-header" style="display:none;">
+  <div class="header-logo">SBM <span>Pedidos</span></div>
+  <div class="header-user">
+    <span id="header-name">—</span>
+    <button class="nav-admin-btn" id="btn-admin-toggle" style="display:none;" onclick="toggleAdmin()">Admin</button>
+    <button class="nav-admin-btn" id="btn-volver" style="display:none;" onclick="toggleAdmin()">← Volver a pedidos</button>
+    <button class="nav-admin-btn" onclick="doLogout()">Salir</button>
+  </div>
+</div>
+
+<!-- ═══ APP SUPERVISOR ═══ -->
+<div id="app-screen">
+  <div class="app-layout">
+    <!-- COLUMNA IZQUIERDA -->
+    <div>
+      <!-- Selector de Proyecto -->
+      <div class="card project-selector">
+        <div class="card-title">Proyecto</div>
+        <select id="select-proyecto" onchange="onProyectoChange()">
+          <option value="">— Seleccionar proyecto —</option>
+        </select>
+      </div>
+
+      <!-- Buscar producto -->
+      <div class="card">
+        <div class="card-title">Agregar del catálogo</div>
+        <div class="search-wrap">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="search-input" placeholder="Buscar por código o descripción..." oninput="onSearch()" onfocus="showResults()" />
+        </div>
+        <div class="search-results" id="search-results"></div>
+      </div>
+
+      <!-- Compra al Gasto -->
+      <div class="card">
+        <div class="card-title">Compra al gasto <span style="font-size:11px;font-weight:400;color:var(--muted);">item no catalogado</span></div>
+        <div class="gasto-form">
+          <input type="text" id="gasto-desc" placeholder="Descripción" />
+          <input type="number" id="gasto-precio" placeholder="Precio" min="0" step="0.01" />
+          <select id="gasto-linea">
+            <option value="EPP">EPP</option>
+            <option value="Quimicos">Químicos</option>
+            <option value="Suministros" selected>Suministros</option>
+            <option value="Uniformes">Uniformes</option>
+            <option value="Overhead">Overhead</option>
+          </select>
+          <button class="btn-add-gasto" onclick="addGasto()">+ Agregar</button>
+        </div>
+      </div>
+
+      <!-- Tabla del pedido -->
+      <div class="card">
+        <div class="card-title">
+          <span>Tu pedido</span>
+          <span id="order-count-badge" style="font-size:11px;font-weight:500;color:var(--muted);">0 items</span>
+        </div>
+        <div class="order-table-wrap">
+          <div id="order-empty" class="empty-order">Aún no hay productos en el pedido</div>
+          <table class="order-table" id="order-table" style="display:none;">
+            <thead>
+              <tr>
+                <th>Código</th>
+                <th>Descripción</th>
+                <th>Línea</th>
+                <th style="text-align:center;">Cant.</th>
+                <th style="text-align:right;">Precio</th>
+                <th style="text-align:right;">Subtotal</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="order-tbody"></tbody>
+          </table>
+        </div>
+        <div class="order-summary" id="order-summary" style="display:none;">
+          <span class="order-count" id="order-count-text">0 items</span>
+          <span class="order-total" id="order-total-text">₡0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- COLUMNA DERECHA -->
+    <div>
+      <!-- Presupuesto -->
+      <div class="card">
+        <div class="card-title">Presupuesto por línea</div>
+        <div id="budget-display">
+          <div style="color:var(--muted);font-size:13px;text-align:center;padding:16px;">Seleccioná un proyecto</div>
+        </div>
+        <div style="margin-bottom:12px;">
+          <label style="display:block; font-size:11px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px;">Observaciones</label>
+          <textarea id="pedido-notas" placeholder="Notas o aclaraciones generales del pedido..." rows="3" style="width:100%; padding:9px 12px; border:1px solid var(--border); border-radius:var(--radius); font-family:'DM Sans',sans-serif; font-size:13px; color:var(--text); background:var(--bg); outline:none; resize:vertical; color-scheme:dark; line-height:1.5;"></textarea>
+        </div>
+        <button class="btn-send" id="btn-send" onclick="enviarPedido()" disabled>Enviar pedido</button>
+      </div>
+
+      <!-- Historial -->
+      <div class="card">
+        <div class="card-title">Historial de pedidos</div>
+        <div id="history-filter" style="margin-bottom:12px;"></div>
+        <div id="history-list">
+          <div class="history-empty">Sin pedidos recientes</div>
+        </div>
+      </div>
+
+      <!-- Panel Uber Consolidado (solo visible para Uber COE y Admin) -->
+      <div class="card" id="uber-consolidado" style="display:none;">
+        <div class="card-title">📊 Resumen Uber — Consolidado</div>
+        <div id="uber-consolidado-content">
+          <div style="color:var(--muted);font-size:13px;text-align:center;padding:16px;">Cargando...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ FUNCIONARIO ═══ -->
+<div id="funcionario-screen" style="display:none;">
+  <div style="max-width:680px; margin:0 auto; padding:20px;">
+
+    <div class="card">
+      <div class="card-title">Buscar producto</div>
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="func-search-input" placeholder="Buscar por nombre o código..." oninput="onFuncSearch()" onfocus="showFuncResults()" />
+      </div>
+      <div class="search-results" id="func-search-results"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>Mi solicitud</span>
+        <span id="func-count-badge" style="font-size:11px;font-weight:500;color:var(--muted);">0 items</span>
+      </div>
+      <div id="func-order-empty" class="empty-order">Aún no hay productos en la solicitud</div>
+      <table class="order-table" id="func-order-table" style="display:none;">
+        <thead>
+          <tr>
+            <th>Código</th>
+            <th>Descripción</th>
+            <th style="text-align:center;">Cantidad</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="func-order-tbody"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Observaciones</div>
+      <textarea id="func-notas" placeholder="Notas o aclaraciones..." rows="3" style="width:100%; padding:9px 12px; border:1px solid var(--border); border-radius:var(--radius); font-family:'DM Sans',sans-serif; font-size:13px; color:var(--text); background:var(--bg); outline:none; resize:vertical; color-scheme:dark; line-height:1.5;"></textarea>
+      <button class="btn-send" id="func-btn-send" onclick="enviarSolicitud()" disabled style="margin-top:12px;">Enviar solicitud</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══ ADMIN ═══ -->
+<div id="admin-screen">
+  <div class="admin-layout">
+    <div class="admin-tabs">
+      <button class="admin-tab active" onclick="showAdminTab('catalogo')">Catálogo</button>
+      <button class="admin-tab" onclick="showAdminTab('proyectos')">Proyectos</button>
+      <button class="admin-tab" onclick="showAdminTab('presupuestos')">Presupuestos</button>
+      <button class="admin-tab" onclick="showAdminTab('usuarios')">Usuarios</button>
+      <button class="admin-tab" onclick="showAdminTab('uber')">Uber Consolidado</button>
+      <button class="admin-tab" onclick="showAdminTab('historial')">Historial</button>
+    </div>
+
+    <div id="tab-catalogo" class="tab-content active">
+      <div class="card">
+        <div class="card-title">
+          Productos del catálogo
+          <div style="display:flex; align-items:center; gap:10px;">
+            <label style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:500; color:var(--muted); text-transform:none; letter-spacing:0; cursor:pointer; white-space:nowrap;">
+              <input type="checkbox" id="admin-show-inactive" onchange="toggleInactivos()" style="cursor:pointer; accent-color:var(--accent);" />
+              Mostrar eliminados
+            </label>
+            <div class="search-wrap" style="margin:0;width:200px;">
+              <span class="search-icon">🔍</span>
+              <input type="text" id="admin-search" placeholder="Filtrar..." oninput="filterAdminTable()" style="padding-left:32px;" />
+            </div>
+            <button class="btn-add-gasto" onclick="showProductModal()">+ Nuevo producto</button>
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="admin-table" id="admin-table">
+            <thead><tr><th>Código</th><th>Descripción</th><th>Línea</th><th style="text-align:right;">Precio</th><th style="text-align:center;">Acciones</th></tr></thead>
+            <tbody id="admin-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-proyectos" class="tab-content">
+      <div class="card">
+        <div class="card-title">
+          Proyectos
+          <button class="btn-add-gasto" onclick="showProyectoModal()">+ Nuevo proyecto</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="admin-table" id="proyectos-table">
+            <thead><tr><th>Nombre</th><th>Estado</th><th style="text-align:center;">Acciones</th></tr></thead>
+            <tbody id="proyectos-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-presupuestos" class="tab-content">
+      <div class="card">
+        <div class="card-title">Presupuestos por proyecto</div>
+        <div style="padding:14px;border:1px solid var(--border);border-radius:12px;margin-bottom:18px">
+          <strong>Excel de movimientos entre líneas</strong>
+          <p style="font-size:13px;color:var(--muted)">Calcula los traslados sugeridos con los pedidos aprobados y los presupuestos de cada proyecto.</p>
+          <label>Mes de consumo <input type="month" id="movimientos-periodo" value="2026-12" style="padding:9px;margin:8px"></label>
+          <button class="btn-add-gasto" onclick="exportMovimientosMensuales()">Generar Excel de movimientos</button>
+        </div>
+        <div class="budget-grid" id="budget-grid"></div>
+      </div>
+    </div>
+
+    <div id="tab-usuarios" class="tab-content">
+      <div class="card">
+        <div class="card-title">
+          Usuarios del sistema
+          <button class="btn-add-gasto" onclick="showUserModal()">+ Nuevo usuario</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="admin-table" id="users-table">
+            <thead><tr><th>Nombre</th><th>Correo</th><th>PIN</th><th>Rol</th><th>Proyecto</th><th>Estado</th><th></th></tr></thead>
+            <tbody id="users-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-uber" class="tab-content">
+      <div class="card">
+        <div class="card-title">Uber — Consolidado de los 3 proyectos</div>
+        <div id="admin-uber-content">
+          <div style="color:var(--muted);font-size:13px;text-align:center;padding:16px;">Cargando...</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-historial" class="tab-content">
+      <div class="card">
+        <div class="card-title">Todos los pedidos — historial completo</div>
+        <div id="admin-history-filter" style="margin-bottom:12px;"></div>
+        <div id="admin-history"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="user-modal-overlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:500; align-items:center; justify-content:center;">
+  <div style="background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:28px; width:380px; box-shadow:var(--shadow);">
+    <div style="font-size:15px; font-weight:600; margin-bottom:20px;" id="user-modal-title">Nuevo usuario</div>
+    <input type="hidden" id="user-modal-id" value="" />
+    <div style="margin-bottom:12px;">
+      <label style="display:block; font-size:11px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px;">Nombre</label>
+      <input id="user-modal-nombre" type="text" placeholder="Nombre completo" style="width:100%; padding:9px 12px; border:1px solid var(--border); border-radius:var(--radius); font-family:'DM Sans',sans-serif; font-size:14px; color:var(--text); background:var(--bg); outline:none; color-scheme:dark;" />
+    </div>
+    <div style="margin-bottom:12px;">
+      <label style="display:block; font-size:11px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px;">Correo</label>
+      <input id="user-modal-email" type="email" placeholder="correo@sbm.com" style="width:100%; padding:9px 12px; border:1px solid var(--border); border-radius:var(--radius); font-family:'DM Sans',sans-serif; font-size:14px; color:var(--text); background:var(--bg); outline:none; color-scheme:dark;" />
+    </div>
+    <div style="margin-bottom:12px;">
+      <label style="display:block; font-size:11px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px;">PIN</label>
+      <input id="user-modal-pin" type="text" placeholder="Ej: 1234" maxlength="6" style="width:100%; padding:9px 12px; border:1px solid var(--border); border-radius:var(--radius); font-family:'DM Mono',monospace; font-size:14px; color:var(--text); background:var(--bg); outline:none; color-scheme:dark;" />
+    </div>
+    <div style="margin-bottom:12px;">
+      <label style="display:block; font-size:11px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px;">Rol</label>
+      <select id="user-modal-rol" onchange="toggleProyectoField()" style="width:100%; padding:9px 12px; border:1px solid var(--border); border-radius:var(--radius); font-family:'DM Sans',sans-serif; font-size:14px; color:var(--text); background:var(--bg); outline:none; color-scheme:dark;">
+        <option value="supervisor">Supervisor</option>
+        <option value="admin">Admin</option>
+      </select>
+    </div>
+    <div style="margin-bottom:20px;" id="user-modal-proyecto-wrap">
+      <label style="display:block; font-size:11px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px;">Proyecto</label>
+      <select id="user-modal-proyecto" style="width:100%; padding:9px 12px; border:1px solid var(--border); border-radius:var(--radius); font-family:'DM Sans',sans-serif; font-size:14px; color:var(--text); background:var(--bg); outline:none; color-scheme:dark;">
+        <option value="">— Sin proyecto —</option>
+      </select>
+    </div>
+    <div style="display:flex; gap:10px;">
+      <button onclick="closeUserModal()" style="flex:1; padding:10px; border:1px solid var(--border); border-radius:var(--radius); background:transparent; color:var(--text); font-family:'DM Sans',sans-serif; font-size:14px; cursor:pointer;">Cancelar</button>
+      <button onclick="saveUser()" style="flex:1; padding:10px; border:none; border-radius:var(--radius); background:var(--accent); color:white; font-family:'DM Sans',sans-serif; font-size:14px; font-weight:600; cursor:pointer;">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL PROYECTO -->
+<div id="proyecto-modal-overlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:500; align-items:center; justify-content:center;">
+  <div style="background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:28px; width:380px; box-shadow:var(--shadow);">
+    <div style="font-size:15px; font-weight:600; margin-bottom:20px;" id="proyecto-modal-title">Nuevo proyecto</div>
+    <input type="hidden" id="proyecto-modal-id" value="" />
+    <div style="margin-bottom:20px;">
+      <label style="display:block; font-size:11px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px;">Nombre</label>
+      <input id="proyecto-modal-nombre" type="text" placeholder="Ej: Uber Bambú" style="width:100%; padding:9px 12px; border:1px solid var(--border); border-radius:var(--radius); font-family:'DM Sans',sans-serif; font-size:14px; color:var(--text); background:var(--bg); outline:none; color-scheme:dark;" />
+    </div>
+    <div style="display:flex; gap:10px;">
+      <button onclick="closeProyectoModal()" style="flex:1; padding:10px; border:1px solid var(--border); border-radius:var(--radius); background:transparent; color:var(--text); font-family:'DM Sans',sans-serif; font-size:14px; cursor:pointer;">Cancelar</button>
+      <button onclick="saveProyecto()" style="flex:1; padding:10px; border:none; border-radius:var(--radius); background:var(--accent); color:white; font-family:'DM Sans',sans-serif; font-size:14px; font-weight:600; cursor:pointer;">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL PRODUCTO -->
+<div id="product-modal-overlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:500; align-items:center; justify-content:center;">
+  <div style="background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:28px; width:400px; box-shadow:var(--shadow);">
+    <div style="font-size:15px; font-weight:600; margin-bottom:20px;" id="product-modal-title">Nuevo producto</div>
+    <input type="hidden" id="product-modal-id" value="" />
+    <div style="margin-bottom:12px;">
+      <label style="display:block; font-size:11px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px;">Código</label>
+      <input id="product-modal-codigo" type="text" placeholder="Ej: SUM-001" style="width:100%; padding:9px 12px; border:1px solid var(--border); border-radius:var(--radius); font-family:'DM Mono',monospace; font-size:14px; color:var(--text); background:var(--bg); outline:none; color-scheme:dark;" />
+    </div>
+    <div style="margin-bottom:12px;">
+      <label style="display:block; font-size:11px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px;">Descripción</label>
+      <input id="product-modal-descripcion" type="text" placeholder="Nombre del producto" style="width:100%; padding:9px 12px; border:1px solid var(--border); border-radius:var(--radius); font-family:'DM Sans',sans-serif; font-size:14px; color:var(--text); background:var(--bg); outline:none; color-scheme:dark;" />
+    </div>
+    <div style="margin-bottom:12px;">
+      <label style="display:block; font-size:11px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px;">Línea</label>
+      <select id="product-modal-linea" style="width:100%; padding:9px 12px; border:1px solid var(--border); border-radius:var(--radius); font-family:'DM Sans',sans-serif; font-size:14px; color:var(--text); background:var(--bg); outline:none; color-scheme:dark;">
+        <option value="EPP">EPP</option>
+        <option value="Quimicos">Químicos</option>
+        <option value="Suministros" selected>Suministros</option>
+        <option value="Uniformes">Uniformes</option>
+        <option value="Overhead">Overhead</option>
+      </select>
+    </div>
+    <div style="margin-bottom:20px;">
+      <label style="display:block; font-size:11px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px;">Precio</label>
+      <input id="product-modal-precio" type="number" min="0" step="0.01" placeholder="0.00" style="width:100%; padding:9px 12px; border:1px solid var(--border); border-radius:var(--radius); font-family:'DM Mono',monospace; font-size:14px; color:var(--text); background:var(--bg); outline:none; color-scheme:dark;" />
+    </div>
+    <div style="display:flex; gap:10px;">
+      <button onclick="closeProductModal()" style="flex:1; padding:10px; border:1px solid var(--border); border-radius:var(--radius); background:transparent; color:var(--text); font-family:'DM Sans',sans-serif; font-size:14px; cursor:pointer;">Cancelar</button>
+      <button onclick="saveProduct()" id="product-modal-save" style="flex:1; padding:10px; border:none; border-radius:var(--radius); background:var(--accent); color:white; font-family:'DM Sans',sans-serif; font-size:14px; font-weight:600; cursor:pointer;">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL UNIFORMES -->
+<div id="modal-overlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:500; align-items:center; justify-content:center;">
+  <div style="background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:28px; width:340px; box-shadow:var(--shadow);">
+    <div style="font-size:15px; font-weight:600; margin-bottom:4px;" id="modal-prod-name">Producto</div>
+    <div style="font-size:12px; color:var(--muted); margin-bottom:20px;">Especificá talla y color para este uniforme</div>
+    <div style="margin-bottom:14px;">
+      <label style="display:block; font-size:11px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px;">Talla</label>
+      <input id="modal-talla" type="text" placeholder="Ej: M, L, XL, 38, 40..." style="width:100%; padding:9px 12px; border:1px solid var(--border); border-radius:var(--radius); font-family:'DM Sans',sans-serif; font-size:14px; color:var(--text); background:var(--bg); outline:none; color-scheme:dark;" />
+    </div>
+    <div style="margin-bottom:22px;">
+      <label style="display:block; font-size:11px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px;">Color</label>
+      <input id="modal-color" type="text" placeholder="Ej: Negro, Azul, Café..." style="width:100%; padding:9px 12px; border:1px solid var(--border); border-radius:var(--radius); font-family:'DM Sans',sans-serif; font-size:14px; color:var(--text); background:var(--bg); outline:none; color-scheme:dark;" />
+    </div>
+    <div style="display:flex; gap:10px;">
+      <button onclick="cancelModal()" style="flex:1; padding:10px; border:1px solid var(--border); border-radius:var(--radius); background:transparent; color:var(--text); font-family:'DM Sans',sans-serif; font-size:14px; cursor:pointer;">Cancelar</button>
+      <button onclick="confirmModal()" style="flex:1; padding:10px; border:none; border-radius:var(--radius); background:var(--accent); color:white; font-family:'DM Sans',sans-serif; font-size:14px; font-weight:600; cursor:pointer;">Agregar</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- REPORTE DE MOVIMIENTOS PRESUPUESTARIOS -->
+<div id="movimientos-modal-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.72);z-index:700;align-items:center;justify-content:center;padding:20px;">
+  <div style="width:min(920px,100%);max-height:92vh;overflow:auto;background:var(--card);border:1px solid var(--border);border-radius:16px;box-shadow:0 24px 70px rgba(0,0,0,.45);">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 20px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--card);z-index:2;">
+      <div>
+        <div style="font-size:16px;font-weight:700;">Reporte de movimientos presupuestarios</div>
+        <div id="movimientos-modal-subtitle" style="font-size:12px;color:var(--muted);margin-top:3px;"></div>
+      </div>
+      <button onclick="closeMovimientosModal()" aria-label="Cerrar" style="border:1px solid var(--border);background:transparent;color:var(--text);border-radius:8px;padding:6px 10px;cursor:pointer;">✕</button>
+    </div>
+    <div id="movimientos-report-content" style="padding:20px;"></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;padding:16px 20px;border-top:1px solid var(--border);">
+      <button onclick="exportMovimientosExcel()" style="padding:9px 14px;border:1px solid var(--accent);border-radius:8px;background:transparent;color:var(--accent);font-weight:600;cursor:pointer;">📊 Descargar Excel</button>
+      <button onclick="printMovimientosReport()" style="padding:9px 14px;border:none;border-radius:8px;background:var(--accent);color:white;font-weight:600;cursor:pointer;">📄 Imprimir / PDF</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+//  CONFIGURACIÓN
+// ══════════════════════════════════════════
+const db=parent.creativeOrdersDB;
+// ══════════════════════════════════════════
+//  ESTADO GLOBAL
+// ══════════════════════════════════════════
+let currentUser = null;
+let productos = [];
+let productosInactivos = [];
+let mostrarInactivos = false;
+let proyectos = [];
+let proyectosAdmin = [];
+let presupuestos = {};
+let orderItems = [];
+let currentProyectoId = null;
+let adminView = false;
+let sbmUsuarios = []; // usuarios desde Supabase
+let editingPedidoEstado = null;
+let historialProyecto = [];
+let historialAdmin = [];
+let movimientosReportActual = null;
+
+// ══════════════════════════════════════════
+//  LOGIN (desde Supabase)
+// ══════════════════════════════════════════
+async function doLogin(){currentUser=parent.creativeOrdersUser();await initApp();}
+async function initApp() {
+  await loadProductos();
+  await loadProyectos();
+
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('main-header').style.display = 'flex';
+  document.getElementById('header-name').textContent = currentUser.nombre;
+
+  if (currentUser.rol === 'admin') {
+    document.getElementById('btn-admin-toggle').style.display = 'block';
+  }
+
+  if (currentUser.rol === 'funcionario') {
+    showFuncionarioView();
+  } else {
+    showSupervisorView();
+  }
+}
+
+function doLogout(){parent.closeCreativeInventory();}
+// ══════════════════════════════════════════
+//  CARGA DE DATOS
+// ══════════════════════════════════════════
+async function loadProductos() {
+  const { data, error } = await db.from('productos').select('*').eq('activo', true).order('descripcion');
+  if (!error) productos = data || [];
+}
+
+async function loadProyectos() {
+  const { data, error } = await db.from('proyectos').select('*').eq('activo', true).order('nombre');
+  if (!error) proyectos = data || [];
+}
+
+function refreshProyectoSelector() {
+  const sel = document.getElementById('select-proyecto');
+  if (!sel) return;
+  const prevValue = sel.value;
+  sel.innerHTML = '<option value="">— Seleccionar proyecto —</option>';
+  proyectos.forEach(p => {
+    const opt = document.createElement('option');
+    opt.value = p.id;
+    opt.textContent = p.nombre;
+    sel.appendChild(opt);
+  });
+  if (proyectos.some(p => p.id === prevValue)) sel.value = prevValue;
+}
+
+// ══════════════════════════════════════════
+//  ADMIN — PROYECTOS (CRUD)
+// ══════════════════════════════════════════
+async function loadProyectosAdmin() {
+  const { data, error } = await db.from('proyectos').select('*').order('nombre');
+  if (!error) proyectosAdmin = data || [];
+}
+
+function renderProyectosTable() {
+  const tbody = document.getElementById('proyectos-tbody');
+  if (!tbody) return;
+
+  tbody.innerHTML = proyectosAdmin.map(p => `
+    <tr>
+      <td>${p.nombre}</td>
+      <td><span class="linea-badge" style="${p.activo ? 'background:var(--accent-light);color:var(--accent)' : 'background:var(--danger-light);color:var(--danger)'}">${p.activo ? 'Activo' : 'Eliminado'}</span></td>
+      <td style="text-align:center;">
+        <button onclick="editProyecto('${p.id}')" style="padding:3px 10px; border:1px solid var(--border); border-radius:6px; background:transparent; color:var(--text); font-size:12px; cursor:pointer; margin-right:4px;">Editar</button>
+        <button onclick="toggleProyectoActivo('${p.id}', ${p.activo})" style="padding:3px 10px; border:1px solid var(--border); border-radius:6px; background:transparent; color:var(--muted); font-size:12px; cursor:pointer;">${p.activo ? 'Eliminar' : 'Restaurar'}</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function showProyectoModal(proyecto = null) {
+  document.getElementById('proyecto-modal-id').value = proyecto?.id || '';
+  document.getElementById('proyecto-modal-title').textContent = proyecto ? 'Editar proyecto' : 'Nuevo proyecto';
+  document.getElementById('proyecto-modal-nombre').value = proyecto?.nombre || '';
+  document.getElementById('proyecto-modal-overlay').style.display = 'flex';
+  setTimeout(() => document.getElementById('proyecto-modal-nombre').focus(), 100);
+}
+
+function editProyecto(proyectoId) {
+  const proyecto = proyectosAdmin.find(p => p.id === proyectoId);
+  if (proyecto) showProyectoModal(proyecto);
+}
+
+function closeProyectoModal() {
+  document.getElementById('proyecto-modal-overlay').style.display = 'none';
+}
+
+async function saveProyecto() {
+  const nombre = document.getElementById('proyecto-modal-nombre').value.trim();
+  const proyectoId = document.getElementById('proyecto-modal-id').value;
+
+  if (!nombre) { showToast('Ingresá el nombre del proyecto', 'warning'); return; }
+
+  const duplicado = proyectosAdmin.some(p => p.nombre.toLowerCase() === nombre.toLowerCase() && p.id !== proyectoId);
+  if (duplicado) { showToast('Ya existe un proyecto con ese nombre', 'warning'); return; }
+
+  let error;
+  if (proyectoId) {
+    ({ error } = await db.from('proyectos').update({ nombre }).eq('id', proyectoId));
+  } else {
+    ({ error } = await db.from('proyectos').insert({ nombre, activo: true }));
+  }
+
+  if (error) { showToast('Error al guardar proyecto: ' + error.message, 'error'); return; }
+
+  showToast(proyectoId ? 'Proyecto actualizado' : 'Proyecto creado', 'success');
+  closeProyectoModal();
+  await loadProyectosAdmin();
+  renderProyectosTable();
+  await loadProyectos();
+  refreshProyectoSelector();
+  await loadBudgetAdmin();
+}
+
+async function toggleProyectoActivo(proyectoId, currentActivo) {
+  if (currentActivo && !confirm('¿Eliminar este proyecto? No se borrará su historial, pero dejará de estar disponible para nuevos pedidos. Podés restaurarlo luego.')) return;
+
+  const { error } = await db.from('proyectos').update({ activo: !currentActivo }).eq('id', proyectoId);
+  if (error) { showToast('Error al actualizar proyecto', 'error'); return; }
+
+  showToast(currentActivo ? 'Proyecto eliminado' : 'Proyecto restaurado', 'success');
+  await loadProyectosAdmin();
+  renderProyectosTable();
+  await loadProyectos();
+  refreshProyectoSelector();
+  await loadBudgetAdmin();
+}
+
+async function loadPresupuestos(proyectoId) {
+  const { data, error } = await db.from('presupuestos').select('*').eq('proyecto_id', proyectoId);
+  presupuestos = {};
+  if (!error && data) {
+    data.forEach(p => { presupuestos[p.linea] = p.monto; });
+  }
+}
+
+async function loadHistorial(proyectoId) {
+  const { data, error } = await db
+    .from('pedidos')
+    .select('*, pedido_items(*)')
+    .eq('proyecto_id', proyectoId)
+    .order('created_at', { ascending: false });
+
+  historialProyecto = error ? [] : (data || []);
+  renderHistoryMonthFilter('history-filter', historialProyecto, 'filtrarHistorialProyecto');
+  filtrarHistorialProyecto();
+}
+
+function monthKey(dateValue) {
+  const d = new Date(dateValue);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function monthLabel(key) {
+  const [year, month] = key.split('-').map(Number);
+  return new Date(year, month - 1, 1).toLocaleDateString('es-CR', { month: 'long', year: 'numeric' });
+}
+
+function currentMonthRange() {
+  const now = new Date();
+  return {
+    start: new Date(now.getFullYear(), now.getMonth(), 1).toISOString(),
+    end: new Date(now.getFullYear(), now.getMonth() + 1, 1).toISOString()
+  };
+}
+
+function renderHistoryMonthFilter(containerId, pedidos, handler) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  const months = [...new Set(pedidos.map(p => monthKey(p.created_at)))].sort().reverse();
+  container.innerHTML = `<label style="font-size:12px;color:var(--muted);margin-right:8px;">Revisar mes:</label>
+    <select onchange="${handler}()" style="padding:7px 10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);">
+      <option value="all">Todos los meses</option>
+      ${months.map(m => `<option value="${m}">${monthLabel(m)}</option>`).join('')}
+    </select>`;
+}
+
+function filtrarHistorialProyecto() {
+  const selected = document.querySelector('#history-filter select')?.value || 'all';
+  renderHistorial(selected === 'all' ? historialProyecto : historialProyecto.filter(p => monthKey(p.created_at) === selected));
+}
+
+// ══════════════════════════════════════════
+//  VISTA SUPERVISOR
+// ══════════════════════════════════════════
+function showSupervisorView() {
+  adminView = false;
+  document.getElementById('app-screen').style.display = 'block';
+  document.getElementById('admin-screen').style.display = 'none';
+
+  const sel = document.getElementById('select-proyecto');
+  sel.innerHTML = '<option value="">— Seleccionar proyecto —</option>';
+  proyectos.forEach(p => {
+    const opt = document.createElement('option');
+    opt.value = p.id;
+    opt.textContent = p.nombre;
+    sel.appendChild(opt);
+  });
+
+  // Si es supervisor, preseleccionar su proyecto
+  if (currentUser.rol === 'supervisor' && currentUser.proyecto_nombre) {
+    const proy = proyectos.find(p => p.nombre === currentUser.proyecto_nombre);
+    if (proy) {
+      sel.value = proy.id;
+      onProyectoChange();
+    }
+  }
+
+  // Mostrar panel Uber consolidado para COE y Admin
+  const uberPanel = document.getElementById('uber-consolidado');
+  if (isUberCOE() || isAdmin()) {
+    uberPanel.style.display = 'block';
+    loadAndRenderUberConsolidado('uber-consolidado-content');
+  } else {
+    uberPanel.style.display = 'none';
+  }
+}
+
+async function onProyectoChange() {
+  const sel = document.getElementById('select-proyecto');
+  currentProyectoId = sel.value;
+  orderItems = [];
+  renderOrder();
+
+  // Reset send button
+  const btnSend = document.getElementById('btn-send');
+  btnSend.textContent = 'Enviar pedido';
+  btnSend.style.background = '';
+
+  if (!currentProyectoId) {
+    document.getElementById('budget-display').innerHTML = '<div style="color:var(--muted);font-size:13px;text-align:center;padding:16px;">Seleccioná un proyecto</div>';
+    btnSend.disabled = true;
+    document.getElementById('history-list').innerHTML = '<div class="history-empty">Sin pedidos recientes</div>';
+    return;
+  }
+
+  await loadPresupuestos(currentProyectoId);
+  renderBudget();
+  await loadHistorial(currentProyectoId);
+  btnSend.disabled = orderItems.length === 0;
+}
+
+// ══════════════════════════════════════════
+//  BÚSQUEDA
+// ══════════════════════════════════════════
+function onSearch() {
+  const q = document.getElementById('search-input').value.toLowerCase().trim();
+  const results = document.getElementById('search-results');
+
+  if (q.length < 2) { results.classList.remove('visible'); return; }
+
+  const filtered = productos.filter(p =>
+    p.codigo.toLowerCase().includes(q) || p.descripcion.toLowerCase().includes(q)
+  ).slice(0, 15);
+
+  if (!filtered.length) {
+    results.innerHTML = '<div class="search-item" style="color:var(--muted);">Sin resultados</div>';
+  } else {
+    results.innerHTML = filtered.map(p => `
+      <div class="search-item" onclick="addProduct('${p.id}')">
+        <div class="search-item-info">
+          <div class="search-item-code">${p.codigo}</div>
+          <div class="search-item-name">${p.descripcion}</div>
+        </div>
+        <span class="linea-badge linea-${p.linea}">${p.linea}</span>
+        <span class="search-item-price">₡${fmtNum(p.precio)}</span>
+      </div>
+    `).join('');
+  }
+  results.classList.add('visible');
+}
+
+function showResults() {
+  if (document.getElementById('search-input').value.length >= 2)
+    document.getElementById('search-results').classList.add('visible');
+}
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('.search-wrap') && !e.target.closest('.search-results'))
+    document.getElementById('search-results').classList.remove('visible');
+});
+
+// ══════════════════════════════════════════
+//  GESTIÓN DE PEDIDO
+// ══════════════════════════════════════════
+let pendingProductId = null;
+
+function addProduct(productoId) {
+  if (!currentProyectoId) { showToast('Seleccioná un proyecto primero', 'warning'); return; }
+
+  const prod = productos.find(p => p.id === productoId);
+  if (!prod) return;
+
+  document.getElementById('search-input').value = '';
+  document.getElementById('search-results').classList.remove('visible');
+
+  // Si es Uniformes, mostrar modal de talla/color
+  if (prod.linea === 'Uniformes') {
+    pendingProductId = productoId;
+    document.getElementById('modal-prod-name').textContent = prod.descripcion;
+    document.getElementById('modal-talla').value = '';
+    document.getElementById('modal-color').value = '';
+    const overlay = document.getElementById('modal-overlay');
+    overlay.style.display = 'flex';
+    setTimeout(() => document.getElementById('modal-talla').focus(), 100);
+    return;
+  }
+
+  // Productos normales
+  const existing = orderItems.find(i => i.producto_id === productoId && !i.es_gasto && !i.talla);
+  if (existing) {
+    existing.cantidad++;
+  } else {
+    orderItems.push({
+      id: Date.now(),
+      producto_id: prod.id,
+      codigo: prod.codigo,
+      descripcion: prod.descripcion,
+      linea: prod.linea,
+      precio: prod.precio,
+      cantidad: 1,
+      es_gasto: false,
+      talla: null,
+      color: null
+    });
+  }
+
+  renderOrder();
+  renderBudget();
+}
+
+function confirmModal() {
+  const talla = document.getElementById('modal-talla').value.trim();
+  const color = document.getElementById('modal-color').value.trim();
+
+  if (!talla) { document.getElementById('modal-talla').focus(); showToast('Ingresá la talla', 'warning'); return; }
+
+  const prod = productos.find(p => p.id === pendingProductId);
+  if (prod) {
+    orderItems.push({
+      id: Date.now(),
+      producto_id: prod.id,
+      codigo: prod.codigo,
+      descripcion: prod.descripcion,
+      linea: prod.linea,
+      precio: prod.precio,
+      cantidad: 1,
+      es_gasto: false,
+      talla: talla,
+      color: color || null
+    });
+    renderOrder();
+    renderBudget();
+  }
+
+  closeModal();
+}
+
+function cancelModal() { closeModal(); }
+
+function closeModal() {
+  document.getElementById('modal-overlay').style.display = 'none';
+  pendingProductId = null;
+}
+
+// Enter en modal
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && document.getElementById('modal-overlay').style.display === 'flex') {
+    confirmModal();
+  }
+  if (e.key === 'Escape' && document.getElementById('modal-overlay').style.display === 'flex') {
+    cancelModal();
+  }
+});
+
+function addGasto() {
+  if (!currentProyectoId) { showToast('Seleccioná un proyecto primero', 'warning'); return; }
+
+  const desc = document.getElementById('gasto-desc').value.trim();
+  const precio = parseFloat(document.getElementById('gasto-precio').value);
+  const linea = document.getElementById('gasto-linea').value;
+
+  if (!desc) { showToast('Ingresá una descripción', 'warning'); return; }
+  if (!precio || precio <= 0) { showToast('Ingresá un precio válido', 'warning'); return; }
+
+  orderItems.push({
+    id: Date.now(),
+    producto_id: null,
+    codigo: 'GASTO',
+    descripcion: desc,
+    linea: linea,
+    precio: precio,
+    cantidad: 1,
+    es_gasto: true
+  });
+
+  document.getElementById('gasto-desc').value = '';
+  document.getElementById('gasto-precio').value = '';
+  renderOrder();
+  renderBudget();
+}
+
+function updateQty(itemId, delta) {
+  const item = orderItems.find(i => i.id === itemId);
+  if (!item) return;
+  item.cantidad = Math.max(1, item.cantidad + delta);
+  renderOrder();
+  renderBudget();
+}
+
+function setQty(itemId, val) {
+  const item = orderItems.find(i => i.id === itemId);
+  if (!item) return;
+  item.cantidad = Math.max(1, parseInt(val) || 1);
+  renderBudget();
+}
+
+function removeItem(itemId) {
+  orderItems = orderItems.filter(i => i.id !== itemId);
+  renderOrder();
+  renderBudget();
+}
+
+function escapeAttr(value) {
+  return String(value || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function parseItemDescription(desc) {
+  const text = String(desc || '');
+  const match = text.match(/^(.*?)\s*\[Detalle:\s*(.*?)\]\s*$/i);
+  return {
+    descripcion: match ? match[1].trim() : text,
+    detalle: match ? match[2].trim() : ''
+  };
+}
+
+function buildItemDescription(item) {
+  const extras = [];
+  if (item.talla) extras.push(`Talla: ${item.talla}`);
+  if (item.color) extras.push(`Color: ${item.color}`);
+  if ((item.detalle || '').trim()) extras.push(`Detalle: ${item.detalle.trim()}`);
+  return item.descripcion + (extras.length ? ` [${extras.join(' / ')}]` : '');
+}
+
+function setItemDetalle(itemId, value) {
+  const item = orderItems.find(i => i.id === itemId);
+  if (!item || !isAdmin()) return;
+  item.detalle = value.trim();
+}
+
+function renderOrder() {
+  const tbody = document.getElementById('order-tbody');
+  const empty = document.getElementById('order-empty');
+  const table = document.getElementById('order-table');
+  const summary = document.getElementById('order-summary');
+  const badge = document.getElementById('order-count-badge');
+  const countText = document.getElementById('order-count-text');
+  const totalText = document.getElementById('order-total-text');
+
+  badge.textContent = orderItems.length + ' items';
+  document.getElementById('btn-send').disabled = orderItems.length === 0 || !currentProyectoId;
+
+  if (!orderItems.length) {
+    empty.style.display = 'block';
+    table.style.display = 'none';
+    summary.style.display = 'none';
+    return;
+  }
+
+  empty.style.display = 'none';
+  table.style.display = 'table';
+  summary.style.display = 'flex';
+
+  const total = orderItems.reduce((s, i) => s + i.precio * i.cantidad, 0);
+  countText.textContent = orderItems.length + ' items';
+  totalText.textContent = '₡' + fmtNum(total);
+
+  tbody.innerHTML = orderItems.map(item => `
+    <tr>
+      <td><span style="font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);">${item.codigo}</span></td>
+      <td style="max-width:200px;" title="${item.descripcion}">
+        <div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${item.descripcion}</div>
+        ${item.talla ? `<div style="font-size:11px;color:var(--muted);margin-top:2px;">Talla: ${item.talla}${item.color ? ' · Color: ' + item.color : ''}</div>` : ''}
+        ${isAdmin() ? `<input type="text" value="${escapeAttr(item.detalle || '')}" placeholder="Detalle: color, tamaño..." oninput="setItemDetalle(${item.id}, this.value)" style="width:100%;margin-top:6px;padding:5px 7px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text);font-size:11px;outline:none;" />` : ''}
+      </td>
+      <td><span class="linea-badge linea-${item.linea}">${item.linea}</span></td>
+      <td>
+        <div class="qty-control">
+          <button class="qty-btn" onclick="updateQty(${item.id}, -1)">−</button>
+          <input class="qty-input" type="number" value="${item.cantidad}" min="1"
+            onchange="setQty(${item.id}, this.value)"
+            onblur="renderOrder();renderBudget();" />
+          <button class="qty-btn" onclick="updateQty(${item.id}, 1)">+</button>
+        </div>
+      </td>
+      <td style="text-align:right;font-family:'DM Mono',monospace;font-size:12px;">₡${fmtNum(item.precio)}</td>
+      <td class="subtotal-cell">₡${fmtNum(item.precio * item.cantidad)}</td>
+      <td>
+        <button class="btn-remove" onclick="removeItem(${item.id})" title="Quitar">✕</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+// ══════════════════════════════════════════
+//  PRESUPUESTO
+// ══════════════════════════════════════════
+function renderBudget() {
+  const lineas = ['EPP', 'Quimicos', 'Suministros', 'Uniformes', 'Overhead'];
+  const labels = { EPP: 'EPP', Quimicos: 'Químicos', Suministros: 'Suministros', Uniformes: 'Uniformes', Overhead: 'Overhead' };
+
+  const gastoPorLinea = {};
+  lineas.forEach(l => { gastoPorLinea[l] = 0; });
+  orderItems.forEach(i => { gastoPorLinea[i.linea] = (gastoPorLinea[i.linea] || 0) + i.precio * i.cantidad; });
+
+  document.getElementById('budget-display').innerHTML = lineas.map(linea => {
+    const presup = presupuestos[linea] || 0;
+    const gasto = gastoPorLinea[linea] || 0;
+    const pct = presup > 0 ? Math.min(100, (gasto / presup) * 100) : (gasto > 0 ? 100 : 0);
+    const cls = pct >= 100 ? 'danger' : pct >= 80 ? 'warning' : 'ok';
+    const over = gasto > presup && presup > 0;
+
+    return `
+      <div class="budget-item">
+        <div class="budget-header">
+          <span class="budget-label linea-badge linea-${linea}">${labels[linea]}</span>
+          <span class="budget-amounts">₡${fmtNum(gasto)} / ₡${presup > 0 ? fmtNum(presup) : '—'}</span>
+        </div>
+        <div class="budget-bar-bg">
+          <div class="budget-bar-fill ${cls}" style="width:${pct}%"></div>
+        </div>
+        ${over ? `<div class="budget-over">⚠ Excede el presupuesto en ₡${fmtNum(gasto - presup)}</div>` : ''}
+      </div>
+    `;
+  }).join('');
+}
+
+// ══════════════════════════════════════════
+//  HISTORIAL
+// ══════════════════════════════════════════
+function renderHistorial(pedidos) {
+  const container = document.getElementById('history-list');
+  if (!pedidos.length) {
+    container.innerHTML = '<div class="history-empty">Sin pedidos para el período seleccionado</div>';
+    return;
+  }
+  container.innerHTML = pedidos.map(p => {
+    const fecha = new Date(p.created_at).toLocaleDateString('es-CR', { day: '2-digit', month: 'short', year: 'numeric' });
+    const items = p.pedido_items ? p.pedido_items.length : 0;
+    const esBorrador = p.estado === 'borrador';
+    const badgeColor = esBorrador ? 'background:var(--warning-light);color:var(--warning)' : 'background:var(--accent-light);color:var(--accent)';
+    const badgeText = esBorrador ? '⏳ Borrador' : '✓ Aprobado';
+    return `
+      <div class="history-item">
+        <div class="history-header">
+          <span class="history-title">${fecha}</span><span class="linea-badge" style="background:var(--accent-light);color:var(--accent)">Consumo: ${p.periodo ? monthLabel(p.periodo) : "Sin asignar"}</span>
+          <span class="history-total">₡${fmtNum(p.total)}</span>
+        </div>
+        <div class="history-meta" style="margin-bottom:6px;">
+          ${items} item${items !== 1 ? 's' : ''} &nbsp;·&nbsp;
+          <span class="linea-badge" style="${badgeColor}">${badgeText}</span>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          ${esBorrador ? `<button onclick="editarPedido('${p.id}')" style="padding:3px 10px;border:1px solid var(--accent);border-radius:6px;background:transparent;color:var(--accent);font-size:11px;cursor:pointer;">✏️ Editar</button>` : ''}
+          <button onclick="exportPedidoExcel('${p.id}')" style="padding:3px 10px;border:1px solid var(--border);border-radius:6px;background:transparent;color:var(--text);font-size:11px;cursor:pointer;">📊 Excel</button>
+          <button onclick="exportPedidoPDF('${p.id}')" style="padding:3px 10px;border:1px solid var(--border);border-radius:6px;background:transparent;color:var(--text);font-size:11px;cursor:pointer;">📄 PDF</button>
+          <button onclick="eliminarPedido('${p.id}')" style="padding:3px 10px;border:1px solid var(--danger);border-radius:6px;background:transparent;color:var(--danger);font-size:11px;cursor:pointer;">Eliminar</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+async function editarPedido(pedidoId) {
+  const p = await getPedidoData(pedidoId);
+  if (!p) return;
+  if (p.estado !== 'borrador' && !isAdmin()) {
+    showToast('Solo ADMIN puede editar pedidos aprobados', 'warning');
+    return;
+  }
+  editingPedidoEstado = p.estado;
+
+  // Cargar items del pedido en el panel actual
+  const proy = proyectos.find(pr => pr.id === p.proyecto_id);
+  if (!proy) return;
+
+  // Cambiar al proyecto correcto
+  const sel = document.getElementById('select-proyecto');
+  if (sel) {
+    sel.value = proy.id;
+    currentProyectoId = proy.id;
+    await loadPresupuestos(currentProyectoId);
+  }
+
+  // Cargar items
+  orderItems = (p.pedido_items || []).map(i => {
+    const parsed = parseItemDescription(i.descripcion);
+    return {
+      id: Date.now() + Math.random(),
+      producto_id: i.producto_id,
+      codigo: i.codigo,
+      descripcion: parsed.descripcion,
+      detalle: parsed.detalle,
+      linea: i.linea,
+      precio: i.precio,
+      cantidad: i.cantidad,
+      es_gasto: i.es_gasto,
+      talla: null,
+      color: null,
+      pedido_id_origen: pedidoId // referencia al pedido original
+    };
+  });
+
+  // Cargar notas
+  const notasEl = document.getElementById('pedido-notas');
+  if (notasEl) notasEl.value = p.notas || '';
+
+  renderOrder();
+  renderBudget();
+
+  // Cambiar botón de actualización según el estado original
+  const btn = document.getElementById('btn-send');
+  btn.disabled = false;
+  btn.textContent = p.estado === 'aprobado' ? 'Actualizar pedido aprobado' : 'Actualizar borrador';
+  btn.style.background = '';
+  btn.onclick = () => actualizarPedido(pedidoId);
+
+  // Si estamos en admin, volver a la vista de pedidos
+  if (adminView) toggleAdmin();
+
+  showToast(`Pedido de ${proy.nombre} cargado para edición`, 'success');
+}
+
+async function actualizarPedido(id){try{await parent.creativeSaveOrder(id,null,orderItems.map(i=>({...i,descripcion:buildItemDescription(i)})),document.getElementById('pedido-notas').value);orderItems=[];renderOrder();document.getElementById('btn-send').onclick=enviarPedido;await loadHistorial('creative');creativeView('history');showToast('Pedido actualizado')}catch(e){showToast(e.message,'error')}}
+async function exportMovimientosMensuales() {
+  const periodo = document.getElementById('movimientos-periodo')?.value;
+  if (!/^\\d{4}-(0[1-9]|1[0-2])$/.test(periodo || '')) { showToast('Seleccione un mes válido','error'); return; }
+  try {
+    const [{data: pedidos,error: ep},{data: presupuestos,error: eb},{data: proyectosLista,error: ej}] = await Promise.all([
+      db.from('pedidos').select('id,proyecto_id,periodo,estado,pedido_items(linea,precio,cantidad)').eq('periodo',periodo).eq('estado','aprobado'),
+      db.from('presupuestos').select('proyecto_id,linea,monto'),
+      db.from('proyectos').select('id,nombre')
+    ]);
+    if(ep||eb||ej) throw ep||eb||ej;
+    if(!(pedidos||[]).length) { showToast('No hay pedidos aprobados para ese mes','warning');return; }
+    const nombres = Object.fromEntries((proyectosLista||[]).map(p=>[p.id,p.nombre]));
+    const porProyecto = {};
+    (pedidos||[]).forEach(p=>{
+      const g=porProyecto[p.proyecto_id] ||= {};
+      (p.pedido_items||[]).forEach(i=>g[i.linea]=(g[i.linea]||0)+Number(i.precio||0)*Number(i.cantidad||0));
+    });
+    const filas=[['Proyecto','Trasladar de:','A la cuenta de:','Monto','Observaciones']];
+    const pendientes=[];
+    let total=0;
+    Object.keys(porProyecto).sort((a,b)=>(nombres[a]||'').localeCompare(nombres[b]||'')).forEach(id=>{
+      const bases={};(presupuestos||[]).filter(b=>b.proyecto_id===id).forEach(b=>bases[b.linea]=(bases[b.linea]||0)+Number(b.monto||0));
+      const consumos=porProyecto[id];
+      const lineas=new Set([...Object.keys(bases),...Object.keys(consumos)]);
+      const origenes=[],destinos=[];
+      lineas.forEach(linea=>{const saldo=(bases[linea]||0)-(consumos[linea]||0);if(saldo>0.005 && linea!=='Overhead')origenes.push({linea,saldo});if(saldo < -0.005)destinos.push({linea,falta:-saldo});});
+      origenes.sort((a,b)=>b.saldo-a.saldo);destinos.sort((a,b)=>b.falta-a.falta);
+      destinos.forEach(d=>{origenes.forEach(o=>{if(d.falta<0.005||o.saldo<0.005)return;const monto=Math.round(Math.min(d.falta,o.saldo)*100)/100;if(monto<=0)return;filas.push([nombres[id]||id,o.linea,d.linea,monto,'Sugerido según pedido aprobado']);total+=monto;o.saldo-=monto;d.falta-=monto;});if(d.falta>0.005)pendientes.push([nombres[id]||id,d.linea,Math.round(d.falta*100)/100]);});
+    });
+    filas.push(['','','TOTAL',Math.round(total*100)/100,'']);
+    const libro=XLSX.utils.book_new();
+    const hoja=XLSX.utils.aoa_to_sheet(filas);
+    hoja['!cols']=[{wch:25},{wch:24},{wch:27},{wch:17},{wch:43}];
+    for(let n=2;n<=filas.length;n++){const celda=hoja['D'+n];if(celda&&celda.t==='n')celda.z='"₡"#,##0.00';}
+    XLSX.utils.book_append_sheet(libro,hoja,'Movimientos '+periodo.slice(5));
+    if(pendientes.length){const faltas=XLSX.utils.aoa_to_sheet([['Proyecto','Línea sin cobertura','Monto'],...pendientes]);XLSX.utils.book_append_sheet(libro,faltas,'Sin cobertura');}
+    XLSX.writeFile(libro,'SBM_Movimientos_'+periodo+'.xlsx');
+    showToast('Excel de movimientos generado','success');
+  } catch(e) { console.error(e);showToast('Error al generar Excel: '+e.message,'error'); }
+}
+
+async function buildMovimientosReport(proyectoId) {
+  const month = currentMonthRange();
+  const proyecto = proyectos.find(p => p.id === proyectoId) || proyectosAdmin.find(p => p.id === proyectoId);
+
+  const [{ data: pedidos, error: pedidosError }, { data: budgets, error: budgetsError }] = await Promise.all([
+    db.from('pedidos')
+      .select('id, total, created_at, pedido_items(linea, precio, cantidad)')
+      .eq('proyecto_id', proyectoId)
+      .eq('estado', 'aprobado')
+      .gte('created_at', month.start)
+      .lt('created_at', month.end),
+    db.from('presupuestos').select('linea, monto').eq('proyecto_id', proyectoId)
+  ]);
+
+  if (pedidosError) throw pedidosError;
+  if (budgetsError) throw budgetsError;
+
+  const presupuestoPorLinea = {};
+  const gastoPorLinea = {};
+  LINEAS.forEach(linea => {
+    presupuestoPorLinea[linea] = 0;
+    gastoPorLinea[linea] = 0;
+  });
+  (budgets || []).forEach(b => { presupuestoPorLinea[b.linea] = Number(b.monto) || 0; });
+  (pedidos || []).forEach(pedido => {
+    (pedido.pedido_items || []).forEach(item => {
+      gastoPorLinea[item.linea] = (gastoPorLinea[item.linea] || 0) + (Number(item.precio) || 0) * (Number(item.cantidad) || 0);
+    });
+  });
+
+  const detalle = LINEAS.map(linea => {
+    const presupuesto = presupuestoPorLinea[linea] || 0;
+    const gasto = gastoPorLinea[linea] || 0;
+    return { linea, presupuesto, gasto, saldo: presupuesto - gasto };
+  });
+
+  // Overhead es una línea protegida: su saldo nunca se ofrece como fuente.
+  const saldoOverheadReservado = Math.max(0, detalle.find(d => d.linea === 'Overhead')?.saldo || 0);
+  const fuentes = detalle.filter(d => d.saldo > 0 && d.linea !== 'Overhead').map(d => ({ linea: d.linea, disponible: d.saldo })).sort((a, b) => b.disponible - a.disponible);
+  const destinos = detalle.filter(d => d.saldo < 0).map(d => ({ linea: d.linea, faltante: Math.abs(d.saldo) })).sort((a, b) => b.faltante - a.faltante);
+  const movimientos = [];
+
+  destinos.forEach(destino => {
+    fuentes.forEach(fuente => {
+      if (destino.faltante <= 0 || fuente.disponible <= 0) return;
+      const monto = Math.min(destino.faltante, fuente.disponible);
+      movimientos.push({ desde: fuente.linea, hacia: destino.linea, monto });
+      fuente.disponible -= monto;
+      destino.faltante -= monto;
+    });
+  });
+
+  const faltanteNoCubierto = destinos.reduce((sum, d) => sum + d.faltante, 0);
+  const totalPresupuesto = detalle.reduce((sum, d) => sum + d.presupuesto, 0);
+  const totalGasto = detalle.reduce((sum, d) => sum + d.gasto, 0);
+  const now = new Date();
+
+  return {
+    proyectoId,
+    proyectoNombre: proyecto?.nombre || 'Proyecto',
+    periodo: monthLabel(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`),
+    generadoEn: now.toISOString(),
+    pedidosAprobados: (pedidos || []).length,
+    detalle,
+    movimientos,
+    faltanteNoCubierto,
+    saldoOverheadReservado,
+    totalPresupuesto,
+    totalGasto
+  };
+}
+
+function renderMovimientosReport(report) {
+  const statusColor = report.faltanteNoCubierto > 0 ? 'var(--danger)' : 'var(--accent)';
+  const statusBg = report.faltanteNoCubierto > 0 ? 'var(--danger-light)' : 'var(--accent-light)';
+  const faltantePorReservaOverhead = report.faltanteNoCubierto > 0 && report.saldoOverheadReservado > 0 && report.totalPresupuesto >= report.totalGasto;
+  const statusText = report.faltanteNoCubierto > 0
+    ? (faltantePorReservaOverhead
+      ? `Quedan ₡${fmtNum(report.faltanteNoCubierto)} sin cubrir porque el saldo de Overhead está reservado y no puede utilizarse.`
+      : `El presupuesto disponible no alcanza. Quedan ₡${fmtNum(report.faltanteNoCubierto)} sin cubrir.`)
+    : (report.movimientos.length ? 'El presupuesto total alcanza aplicando los movimientos indicados.' : 'No se requieren movimientos entre líneas.');
+
+  return `
+    <div style="background:${statusBg};border:1px solid ${statusColor};color:${statusColor};border-radius:10px;padding:11px 13px;font-size:13px;font-weight:600;margin-bottom:16px;">${statusText}</div>
+    <div style="overflow-x:auto;">
+      <table style="width:100%;border-collapse:collapse;font-size:12px;">
+        <thead><tr style="border-bottom:2px solid var(--border);color:var(--muted);text-transform:uppercase;font-size:10px;">
+          <th style="text-align:left;padding:7px;">Línea</th><th style="text-align:right;padding:7px;">Presupuesto</th><th style="text-align:right;padding:7px;">Gasto aprobado</th><th style="text-align:right;padding:7px;">Saldo / faltante</th>
+        </tr></thead>
+        <tbody>${report.detalle.map(d => `<tr style="border-bottom:1px solid var(--border);">
+          <td style="padding:8px;"><span class="linea-badge linea-${d.linea}">${LABELS[d.linea]}</span></td>
+          <td style="padding:8px;text-align:right;font-family:'DM Mono',monospace;">₡${fmtNum(d.presupuesto)}</td>
+          <td style="padding:8px;text-align:right;font-family:'DM Mono',monospace;">₡${fmtNum(d.gasto)}</td>
+          <td style="padding:8px;text-align:right;font-family:'DM Mono',monospace;font-weight:700;color:${d.saldo < 0 ? 'var(--danger)' : 'var(--accent)'};">${d.saldo < 0 ? '−' : '+'}₡${fmtNum(Math.abs(d.saldo))}</td>
+        </tr>`).join('')}</tbody>
+        <tfoot><tr style="border-top:2px solid var(--border);font-weight:700;">
+          <td style="padding:9px 8px;">TOTAL</td><td style="padding:9px 8px;text-align:right;">₡${fmtNum(report.totalPresupuesto)}</td><td style="padding:9px 8px;text-align:right;">₡${fmtNum(report.totalGasto)}</td><td style="padding:9px 8px;text-align:right;color:${report.totalPresupuesto - report.totalGasto < 0 ? 'var(--danger)' : 'var(--accent)'};">${report.totalPresupuesto - report.totalGasto < 0 ? '−' : '+'}₡${fmtNum(Math.abs(report.totalPresupuesto - report.totalGasto))}</td>
+        </tr></tfoot>
+      </table>
+    </div>
+    <div style="margin-top:20px;font-size:13px;font-weight:700;">Movimientos recomendados</div>
+    <div style="margin-top:8px;display:grid;gap:7px;">
+      ${report.movimientos.length ? report.movimientos.map((m, index) => `<div style="padding:10px 12px;border:1px solid var(--border);border-radius:9px;background:var(--bg);"><strong>${index + 1}.</strong> Transferir <strong>₡${fmtNum(m.monto)}</strong> de <span class="linea-badge linea-${m.desde}">${LABELS[m.desde]}</span> a <span class="linea-badge linea-${m.hacia}">${LABELS[m.hacia]}</span></div>`).join('') : '<div style="color:var(--muted);padding:8px 0;">No se necesitan transferencias.</div>'}
+    </div>
+    ${report.faltanteNoCubierto > 0 ? `<div style="margin-top:12px;color:var(--danger);font-size:12px;">⚠ Además de las transferencias anteriores, se requieren ₡${fmtNum(report.faltanteNoCubierto)} adicionales para cubrir el gasto del mes.</div>` : ''}
+    ${report.saldoOverheadReservado > 0 ? `<div style="margin-top:12px;color:var(--warning);font-size:12px;">🔒 Saldo de Overhead reservado: ₡${fmtNum(report.saldoOverheadReservado)}. No se utiliza para cubrir otras líneas.</div>` : ''}
+    <div style="margin-top:18px;color:var(--muted);font-size:11px;">Cálculo basado en ${report.pedidosAprobados} pedido(s) aprobado(s) del mes. El saldo de Overhead no se utiliza como fuente. Este reporte recomienda movimientos; no modifica los presupuestos guardados.</div>`;
+}
+
+function showMovimientosModal(report) {
+  movimientosReportActual = report;
+  document.getElementById('movimientos-modal-subtitle').textContent = `${report.proyectoNombre} · ${report.periodo}`;
+  document.getElementById('movimientos-report-content').innerHTML = renderMovimientosReport(report);
+  document.getElementById('movimientos-modal-overlay').style.display = 'flex';
+}
+
+function closeMovimientosModal() {
+  document.getElementById('movimientos-modal-overlay').style.display = 'none';
+}
+
+function exportMovimientosExcel() {
+  const r = movimientosReportActual;
+  if (!r) return;
+  const rows = r.detalle.map(d => ({
+    'Línea': LABELS[d.linea], 'Presupuesto (₡)': d.presupuesto, 'Gasto aprobado (₡)': d.gasto,
+    'Saldo / faltante (₡)': d.saldo
+  }));
+  rows.push({ 'Línea': 'TOTAL', 'Presupuesto (₡)': r.totalPresupuesto, 'Gasto aprobado (₡)': r.totalGasto, 'Saldo / faltante (₡)': r.totalPresupuesto - r.totalGasto });
+  const movimientosRows = r.movimientos.map((m, i) => ({ 'N°': i + 1, 'Desde': LABELS[m.desde], 'Hacia': LABELS[m.hacia], 'Monto (₡)': m.monto }));
+  if (r.faltanteNoCubierto > 0) movimientosRows.push({ 'N°': '', 'Desde': 'FALTANTE EXTERNO', 'Hacia': '', 'Monto (₡)': r.faltanteNoCubierto });
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Resumen por línea');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(movimientosRows.length ? movimientosRows : [{ Resultado: 'No se requieren movimientos' }]), 'Movimientos');
+  XLSX.writeFile(wb, `Movimientos_${r.proyectoNombre}_${r.periodo.replace(/\s+/g, '_')}.xlsx`);
+}
+
+function printMovimientosReport() {
+  const r = movimientosReportActual;
+  if (!r) return;
+  const win = window.open('', '_blank');
+  if (!win) { showToast('Permití las ventanas emergentes para imprimir el reporte', 'warning'); return; }
+  const movements = r.movimientos.length
+    ? r.movimientos.map((m, i) => `<li>Transferir <strong>₡${fmtNum(m.monto)}</strong> de ${LABELS[m.desde]} a ${LABELS[m.hacia]}</li>`).join('')
+    : '<li>No se requieren movimientos.</li>';
+  win.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Movimientos - ${r.proyectoNombre}</title><style>body{font-family:Arial,sans-serif;color:#222;padding:28px}h1{font-size:20px;margin-bottom:4px}.meta{color:#666;font-size:12px;margin-bottom:20px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #ccc;padding:8px}th{background:#f2f2f2;text-align:left}.num{text-align:right}.neg{color:#b42318;font-weight:bold}.ok{color:#087a55;font-weight:bold}li{margin:8px 0}.note{margin-top:20px;font-size:11px;color:#666}@media print{body{padding:0}}</style></head><body><h1>Reporte de movimientos presupuestarios</h1><div class="meta">${r.proyectoNombre} · ${r.periodo} · ${r.pedidosAprobados} pedido(s) aprobado(s)</div><table><thead><tr><th>Línea</th><th class="num">Presupuesto</th><th class="num">Gasto aprobado</th><th class="num">Saldo / faltante</th></tr></thead><tbody>${r.detalle.map(d => `<tr><td>${LABELS[d.linea]}</td><td class="num">₡${fmtNum(d.presupuesto)}</td><td class="num">₡${fmtNum(d.gasto)}</td><td class="num ${d.saldo < 0 ? 'neg' : 'ok'}">${d.saldo < 0 ? '−' : '+'}₡${fmtNum(Math.abs(d.saldo))}</td></tr>`).join('')}</tbody></table><h2 style="font-size:15px;margin-top:22px;">Movimientos recomendados</h2><ol>${movements}</ol>${r.faltanteNoCubierto > 0 ? `<p class="neg">Faltante adicional sin cubrir: ₡${fmtNum(r.faltanteNoCubierto)}</p>` : ''}${r.saldoOverheadReservado > 0 ? `<p><strong>Saldo de Overhead reservado:</strong> ₡${fmtNum(r.saldoOverheadReservado)}. No se utiliza para cubrir otras líneas.</p>` : ''}<p class="note">Este reporte recomienda movimientos; no modifica los presupuestos guardados.</p><script>window.onload=()=>window.print();<\/script></body></html>`);
+  win.document.close();
+}
+
+async function aprobarPedido(id){const {error}=await db.from('pedidos').update({estado:'aprobado'}).eq('id',id);if(error){showToast(error.message,'error');return}await loadHistorial('creative');showToast('Pedido aprobado');}
+async function eliminarPedido(pedidoId) {
+  if (!confirm('¿Eliminar este pedido?')) return;
+  await db.from('pedido_items').delete().eq('pedido_id', pedidoId);
+  await db.from('pedidos').delete().eq('id', pedidoId);
+  showToast('Pedido eliminado', 'success');
+  await loadHistorial(currentProyectoId);
+}
+
+async function getPedidoData(pedidoId) {
+  const { data } = await db.from('pedidos')
+    .select('*, proyectos(nombre), pedido_items(*)')
+    .eq('id', pedidoId)
+    .single();
+  return data;
+}
+
+async function exportPedidoExcel(pedidoId) {
+  const p = await getPedidoData(pedidoId);
+  if (!p) return;
+
+  const fecha = new Date(p.created_at).toLocaleDateString('es-CR');
+  const lineas = ['EPP', 'Quimicos', 'Suministros', 'Uniformes', 'Overhead'];
+  const labels = { EPP: 'EPP', Quimicos: 'Químicos', Suministros: 'Suministros', Uniformes: 'Uniformes', Overhead: 'Overhead' };
+  const lineaColors = { EPP: '9B8FEF', Quimicos: '38BDF8', Suministros: '2ECC8A', Uniformes: 'F472B6', Overhead: 'FBBF24' };
+
+  const wb = XLSX.utils.book_new();
+  const ws = {};
+  let row = 1;
+
+  // Helper para crear celdas con estilo
+  const cell = (v, s = {}) => ({ v, s });
+  const setCell = (col, r, v, s = {}) => { ws[col + r] = { v, s }; };
+
+  // ── ENCABEZADO PRINCIPAL ──
+  ws['A' + row] = { v: 'LillyTech Creative', s: { font: { bold: true, sz: 16, color: { rgb: '2ECC8A' } } } };
+  row++;
+  ws['A' + row] = { v: `Pedido de Suministros — ${p.proyectos?.nombre}`, s: { font: { bold: true, sz: 13 } } };
+  row++;
+  ws['A' + row] = { v: `Fecha: ${fecha}`, s: { font: { sz: 11, color: { rgb: '6B7080' } } } };
+  row++;
+  ws['A' + row] = { v: `Generado por: ${p.supervisor_nombre || 'Sistema'}`, s: { font: { sz: 11, color: { rgb: '6B7080' } } } };
+  row += 2;
+
+  // ── ENCABEZADOS DE TABLA ──
+  const headers = ['Código', 'Descripción', 'Línea', 'Precio Unit. (₡)', 'Cantidad', 'Subtotal (₡)'];
+  const cols = ['A', 'B', 'C', 'D', 'E', 'F'];
+  const headerStyle = {
+    font: { bold: true, sz: 11, color: { rgb: 'FFFFFF' } },
+    fill: { fgColor: { rgb: '1A1D27' } },
+    alignment: { horizontal: 'center' },
+    border: { bottom: { style: 'medium', color: { rgb: '2ECC8A' } } }
+  };
+  headers.forEach((h, i) => {
+    ws[cols[i] + row] = { v: h, s: headerStyle };
+  });
+  row++;
+
+  // ── FILAS POR LÍNEA ──
+  let grandTotal = 0;
+  lineas.forEach(linea => {
+    const items = (p.pedido_items || []).filter(i => i.linea === linea);
+    if (!items.length) return;
+
+    // Subtítulo de línea
+    const lineaStyle = {
+      font: { bold: true, sz: 10, color: { rgb: lineaColors[linea] } },
+      fill: { fgColor: { rgb: 'F8F9FA' } }
+    };
+    ws['A' + row] = { v: `— ${labels[linea]} —`, s: lineaStyle };
+    ws['B' + row] = { v: '', s: { fill: { fgColor: { rgb: 'F8F9FA' } } } };
+    ws['C' + row] = { v: '', s: { fill: { fgColor: { rgb: 'F8F9FA' } } } };
+    ws['D' + row] = { v: '', s: { fill: { fgColor: { rgb: 'F8F9FA' } } } };
+    ws['E' + row] = { v: '', s: { fill: { fgColor: { rgb: 'F8F9FA' } } } };
+    ws['F' + row] = { v: '', s: { fill: { fgColor: { rgb: 'F8F9FA' } } } };
+    row++;
+
+    items.forEach((i, idx) => {
+      const subtotal = i.precio * i.cantidad;
+      grandTotal += subtotal;
+      const bg = idx % 2 === 0 ? 'FFFFFF' : 'F5F5F5';
+      const rowStyle = { fill: { fgColor: { rgb: bg } }, border: { bottom: { style: 'thin', color: { rgb: 'E2E0D8' } } } };
+
+      ws['A' + row] = { v: i.codigo, s: { ...rowStyle, font: { sz: 10, color: { rgb: '6B7080' } } } };
+      ws['B' + row] = { v: i.descripcion, s: { ...rowStyle, font: { sz: 10 } } };
+      ws['C' + row] = { v: labels[linea], s: { ...rowStyle, font: { bold: true, sz: 10, color: { rgb: lineaColors[linea] } }, alignment: { horizontal: 'center' } } };
+      ws['D' + row] = { v: i.precio, s: { ...rowStyle, numFmt: '#,##0.00', alignment: { horizontal: 'right' }, font: { sz: 10 } } };
+      ws['E' + row] = { v: i.cantidad, s: { ...rowStyle, alignment: { horizontal: 'center' }, font: { sz: 10 } } };
+      ws['F' + row] = { v: subtotal, s: { ...rowStyle, numFmt: '#,##0.00', alignment: { horizontal: 'right' }, font: { bold: true, sz: 10 } } };
+      row++;
+    });
+  });
+
+  // ── FILA TOTAL ──
+  row++;
+  const totalStyle = { font: { bold: true, sz: 12, color: { rgb: 'FFFFFF' } }, fill: { fgColor: { rgb: '1A6B4A' } }, alignment: { horizontal: 'right' } };
+  ws['A' + row] = { v: '', s: { fill: { fgColor: { rgb: '1A6B4A' } } } };
+  ws['B' + row] = { v: '', s: { fill: { fgColor: { rgb: '1A6B4A' } } } };
+  ws['C' + row] = { v: '', s: { fill: { fgColor: { rgb: '1A6B4A' } } } };
+  ws['D' + row] = { v: '', s: { fill: { fgColor: { rgb: '1A6B4A' } } } };
+  ws['E' + row] = { v: 'TOTAL GENERAL:', s: totalStyle };
+  ws['F' + row] = { v: grandTotal, s: { ...totalStyle, numFmt: '#,##0.00' } };
+
+  // ── OBSERVACIONES ──
+  if (p.notas) {
+    row += 2;
+    ws['A' + row] = { v: 'Observaciones:', s: { font: { bold: true, sz: 11 } } };
+    row++;
+    ws['A' + row] = { v: p.notas, s: { font: { sz: 10, color: { rgb: '555555' } } } };
+  }
+
+  // ── ANCHOS DE COLUMNA ──
+  ws['!cols'] = [
+    { wch: 16 }, // Código
+    { wch: 45 }, // Descripción
+    { wch: 14 }, // Línea
+    { wch: 18 }, // Precio
+    { wch: 10 }, // Cantidad
+    { wch: 18 }, // Subtotal
+  ];
+
+  // ── RANGO ──
+  ws['!ref'] = `A1:F${row}`;
+
+  XLSX.utils.book_append_sheet(wb, ws, 'Pedido');
+  XLSX.writeFile(wb, `Pedido_${p.proyectos?.nombre}_${fecha.replace(/\//g,'-')}.xlsx`);
+  showToast('Excel descargado', 'success');
+}
+
+async function exportPedidoPDF(pedidoId) {
+  const p = await getPedidoData(pedidoId);
+  if (!p) return;
+
+  const fecha = new Date(p.created_at).toLocaleDateString('es-CR');
+  const lineas = ['EPP', 'Quimicos', 'Suministros', 'Uniformes', 'Overhead'];
+  const labels = { EPP: 'EPP', Quimicos: 'Químicos', Suministros: 'Suministros', Uniformes: 'Uniformes', Overhead: 'Overhead' };
+
+  let html = `<!DOCTYPE html><html><head><meta charset="UTF-8">
+  <style>
+    body{font-family:Arial,sans-serif;font-size:12px;margin:20px;color:#222;}
+    h1{color:#1a6b4a;font-size:16px;margin-bottom:4px;}
+    .meta{color:#666;margin-bottom:16px;font-size:11px;}
+    h2{font-size:13px;color:#333;margin:16px 0 6px;border-bottom:1px solid #ddd;padding-bottom:4px;}
+    table{width:100%;border-collapse:collapse;margin-bottom:12px;}
+    th{background:#f0f0f0;text-align:left;padding:5px 8px;border:1px solid #ddd;font-size:11px;}
+    td{padding:4px 8px;border:1px solid #ddd;font-size:11px;}
+    .total{font-size:14px;font-weight:bold;margin-top:12px;text-align:right;}
+    .notas{background:#fffbe6;padding:10px;border-left:3px solid #f0a050;margin-top:12px;font-size:11px;}
+    .right{text-align:right;}
+  </style></head><body>
+  <h1>Pedido de Suministros — ${p.proyectos?.nombre}</h1>
+  <div class="meta">Fecha: ${fecha}</div>`;
+
+  lineas.forEach(linea => {
+    const items = (p.pedido_items || []).filter(i => i.linea === linea);
+    if (!items.length) return;
+    html += `<h2>${labels[linea]}</h2><table>
+    <thead><tr><th>Código</th><th>Descripción</th><th class="right">Precio Unit.</th><th class="right">Cant.</th><th class="right">Subtotal</th></tr></thead><tbody>`;
+    items.forEach(i => {
+      html += `<tr><td>${i.codigo}</td><td>${i.descripcion}</td><td class="right">₡${fmtNum(i.precio)}</td><td class="right">${i.cantidad}</td><td class="right">₡${fmtNum(i.precio*i.cantidad)}</td></tr>`;
+    });
+    html += `</tbody></table>`;
+  });
+
+  html += `<div class="total">TOTAL: ₡${fmtNum(p.total)}</div>`;
+  if (p.notas) html += `<div class="notas"><strong>Observaciones:</strong> ${p.notas}</div>`;
+  html += `</body></html>`;
+
+  const win = window.open('', '_blank');
+  win.document.write(html);
+  win.document.close();
+  win.print();
+}
+
+// ══════════════════════════════════════════
+//  ENVIAR PEDIDO
+// ══════════════════════════════════════════
+async function enviarPedido(){if(!orderItems.length)return;const btn=document.getElementById('btn-send');const periodo=prompt('Mes del pedido (AAAA-MM)',new Date().toISOString().slice(0,7));if(!periodo||!/^\d{4}-(0[1-9]|1[0-2])$/.test(periodo))return;btn.disabled=true;try{await parent.creativeSaveOrder(null,periodo,orderItems.map(i=>({...i,descripcion:buildItemDescription(i)})),document.getElementById('pedido-notas').value);orderItems=[];renderOrder();document.getElementById('pedido-notas').value='';await loadHistorial('creative');showToast('Pedido guardado');creativeView('history')}catch(e){showToast(e.message,'error')}finally{btn.disabled=false}}
+// ══════════════════════════════════════════
+//  ADMIN
+// ══════════════════════════════════════════
+function toggleAdmin() {
+  if (!adminView) {
+    adminView = true;
+    document.getElementById('app-screen').style.display = 'none';
+    document.getElementById('admin-screen').style.display = 'block';
+    document.getElementById('btn-admin-toggle').style.display = 'none';
+    document.getElementById('btn-volver').style.display = 'block';
+    loadAdminData();
+  } else {
+    adminView = false;
+    document.getElementById('admin-screen').style.display = 'none';
+    document.getElementById('app-screen').style.display = 'block';
+    if (currentUser.rol === 'admin') {
+      document.getElementById('btn-admin-toggle').style.display = 'block';
+    }
+    document.getElementById('btn-volver').style.display = 'none';
+  }
+}
+
+// ══════════════════════════════════════════
+//  UBER CONSOLIDADO
+// ══════════════════════════════════════════
+const UBER_PROYECTOS = ['UBER Bambú', 'Uber COE', 'Uber Cedral'];
+const LINEAS = ['EPP', 'Quimicos', 'Suministros', 'Uniformes', 'Overhead'];
+const LABELS = { EPP: 'EPP', Quimicos: 'Químicos', Suministros: 'Suministros', Uniformes: 'Uniformes', Overhead: 'Overhead' };
+
+function isUberCOE() {
+  return currentUser?.proyecto_nombre === 'Uber COE';
+}
+
+function isAdmin() {
+  return currentUser?.rol === 'admin';
+}
+
+async function loadUberConsolidado() {
+  const uberProyectos = proyectos.filter(p => UBER_PROYECTOS.includes(p.nombre));
+  if (!uberProyectos.length) return null;
+
+  const activeMonth = currentMonthRange();
+
+  // Cargar pedidos de los 3 Uber
+  const { data: pedidos } = await db
+    .from('pedidos')
+    .select('*, pedido_items(*), proyectos(nombre)')
+    .in('proyecto_id', uberProyectos.map(p => p.id))
+    .gte('created_at', activeMonth.start)
+    .lt('created_at', activeMonth.end);
+
+  // Cargar presupuestos de los 3 Uber
+  const { data: presups } = await db
+    .from('presupuestos')
+    .select('*')
+    .in('proyecto_id', uberProyectos.map(p => p.id));
+
+  // Organizar datos por proyecto
+  const result = {};
+  uberProyectos.forEach(p => {
+    result[p.nombre] = {
+      id: p.id,
+      presupuestos: {},
+      gastos: {}
+    };
+    LINEAS.forEach(l => {
+      result[p.nombre].presupuestos[l] = 0;
+      result[p.nombre].gastos[l] = 0;
+    });
+  });
+
+  // Llenar presupuestos
+  (presups || []).forEach(b => {
+    const proy = uberProyectos.find(p => p.id === b.proyecto_id);
+    if (proy) result[proy.nombre].presupuestos[b.linea] = b.monto;
+  });
+
+  // Calcular gastos desde pedidos enviados
+  (pedidos || []).forEach(pedido => {
+    const nombre = pedido.proyectos?.nombre;
+    if (!nombre || !result[nombre]) return;
+    (pedido.pedido_items || []).forEach(item => {
+      result[nombre].gastos[item.linea] = (result[nombre].gastos[item.linea] || 0) + item.precio * item.cantidad;
+    });
+  });
+
+  return result;
+}
+
+function renderUberConsolidado(data, containerId) {
+  const container = document.getElementById(containerId);
+  if (!data || !container) return;
+
+  const lineaColors = { EPP: 'var(--epp)', Quimicos: 'var(--quim)', Suministros: 'var(--sum)', Uniformes: 'var(--uni)', Overhead: 'var(--over)' };
+
+  // Calcular totales consolidados
+  const consolidado = {};
+  LINEAS.forEach(l => { consolidado[l] = { gasto: 0, presup: 0 }; });
+  Object.values(data).forEach(proy => {
+    LINEAS.forEach(l => {
+      consolidado[l].gasto += proy.gastos[l] || 0;
+      consolidado[l].presup += proy.presupuestos[l] || 0;
+    });
+  });
+
+  let html = '';
+
+  // Tabla por proyecto
+  html += `<div style="overflow-x:auto;margin-bottom:16px;">
+    <table style="width:100%;border-collapse:collapse;font-size:12px;">
+      <thead>
+        <tr style="border-bottom:2px solid var(--border);">
+          <th style="text-align:left;padding:6px 8px;color:var(--muted);font-size:11px;text-transform:uppercase;">Línea</th>
+          ${UBER_PROYECTOS.map(n => `<th style="text-align:right;padding:6px 8px;color:var(--muted);font-size:11px;text-transform:uppercase;">${n.replace('UBER ','').replace('Uber ','')}</th>`).join('')}
+          <th style="text-align:right;padding:6px 8px;color:var(--muted);font-size:11px;text-transform:uppercase;background:var(--accent-light);">TOTAL</th>
+          <th style="text-align:right;padding:6px 8px;color:var(--muted);font-size:11px;text-transform:uppercase;">Presup.</th>
+        </tr>
+      </thead>
+      <tbody>`;
+
+  LINEAS.forEach(linea => {
+    const c = consolidado[linea];
+    const pct = c.presup > 0 ? Math.min(100, (c.gasto / c.presup) * 100) : 0;
+    const over = c.gasto > c.presup && c.presup > 0;
+    html += `<tr style="border-bottom:1px solid var(--border);">
+      <td style="padding:6px 8px;"><span style="font-size:10px;font-weight:600;color:${lineaColors[linea]};">${LABELS[linea]}</span></td>
+      ${UBER_PROYECTOS.map(n => {
+        const g = data[n]?.gastos[linea] || 0;
+        return `<td style="text-align:right;padding:6px 8px;font-family:'DM Mono',monospace;font-size:11px;">₡${fmtNum(g)}</td>`;
+      }).join('')}
+      <td style="text-align:right;padding:6px 8px;font-family:'DM Mono',monospace;font-size:11px;font-weight:600;background:var(--accent-light);color:${over ? 'var(--danger)' : 'var(--accent)'};">₡${fmtNum(c.gasto)}</td>
+      <td style="text-align:right;padding:6px 8px;font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);">₡${c.presup > 0 ? fmtNum(c.presup) : '—'}</td>
+    </tr>`;
+  });
+
+  const totalGasto = Object.values(consolidado).reduce((s, l) => s + l.gasto, 0);
+  const totalPresup = Object.values(consolidado).reduce((s, l) => s + l.presup, 0);
+
+  html += `<tr style="border-top:2px solid var(--border);background:var(--bg);">
+    <td style="padding:7px 8px;font-weight:600;font-size:12px;">TOTAL</td>
+    ${UBER_PROYECTOS.map(n => {
+      const g = LINEAS.reduce((s, l) => s + (data[n]?.gastos[l] || 0), 0);
+      return `<td style="text-align:right;padding:7px 8px;font-family:'DM Mono',monospace;font-size:11px;font-weight:600;">₡${fmtNum(g)}</td>`;
+    }).join('')}
+    <td style="text-align:right;padding:7px 8px;font-family:'DM Mono',monospace;font-size:12px;font-weight:700;background:var(--accent-light);color:var(--accent);">₡${fmtNum(totalGasto)}</td>
+    <td style="text-align:right;padding:7px 8px;font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);">₡${fmtNum(totalPresup)}</td>
+  </tr>`;
+
+  html += `</tbody></table></div>`;
+
+  // Alertas si alguna línea se pasó
+  const alertas = LINEAS.filter(l => consolidado[l].gasto > consolidado[l].presup && consolidado[l].presup > 0);
+  if (alertas.length) {
+    html += `<div style="background:var(--danger-light);border:1px solid var(--danger);border-radius:var(--radius);padding:10px 12px;">`;
+    html += `<div style="font-size:12px;font-weight:600;color:var(--danger);margin-bottom:6px;">⚠ Exceso de presupuesto consolidado</div>`;
+    alertas.forEach(l => {
+      const exceso = consolidado[l].gasto - consolidado[l].presup;
+      html += `<div style="font-size:11px;color:var(--danger);margin-bottom:3px;">${LABELS[l]}: excede en ₡${fmtNum(exceso)}</div>`;
+    });
+    html += `</div>`;
+  }
+
+  container.innerHTML = html;
+}
+
+async function loadAndRenderUberConsolidado(containerId) {
+  const data = await loadUberConsolidado();
+  renderUberConsolidado(data, containerId);
+}
+
+async function loadAdminData() {
+  await loadProductos();
+  renderAdminTable();
+  await loadProyectosAdmin();
+  renderProyectosTable();
+  await loadBudgetAdmin();
+  await loadAdminHistory();
+  await renderUsersTable();
+  await loadAndRenderUberConsolidado('admin-uber-content');
+}
+
+function renderAdminTable() {
+  const tbody = document.getElementById('admin-tbody');
+  const activos = productos.map(p => rowProductoActivo(p)).join('');
+  const inactivos = (mostrarInactivos && productosInactivos.length)
+    ? productosInactivos.map(p => rowProductoInactivo(p)).join('')
+    : '';
+
+  if (!productos.length && !inactivos) {
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:24px;">No hay productos. Agregá uno con "+ Nuevo producto".</td></tr>';
+    return;
+  }
+  tbody.innerHTML = activos + inactivos;
+}
+
+function rowProductoActivo(p) {
+  return `
+    <tr id="row-${p.id}">
+      <td><span style="font-family:'DM Mono',monospace;font-size:12px;">${p.codigo}</span></td>
+      <td>${p.descripcion}</td>
+      <td><span class="linea-badge linea-${p.linea}">${p.linea}</span></td>
+      <td style="text-align:right;">
+        <input class="editable-price" id="price-${p.id}" value="${p.precio}" type="number"
+          onfocus="document.getElementById('save-${p.id}').style.display='inline-block'"
+          onblur="setTimeout(()=>document.getElementById('save-${p.id}').style.display='none',200)" />
+      </td>
+      <td>
+        <div class="row-actions">
+          <button class="btn-save-price" id="save-${p.id}" onclick="savePrice('${p.id}')">Guardar</button>
+          <button class="btn-row" onclick="showProductModal('${p.id}')">Editar</button>
+          <button class="btn-row danger" onclick="deleteProduct('${p.id}')">Eliminar</button>
+        </div>
+      </td>
+    </tr>
+  `;
+}
+
+function rowProductoInactivo(p) {
+  return `
+    <tr id="row-${p.id}" style="opacity:0.55;">
+      <td><span style="font-family:'DM Mono',monospace;font-size:12px;">${p.codigo}</span></td>
+      <td>${p.descripcion} <span style="font-size:10px;font-weight:600;color:var(--danger);border:1px solid var(--danger);border-radius:20px;padding:1px 7px;margin-left:6px;">Eliminado</span></td>
+      <td><span class="linea-badge linea-${p.linea}">${p.linea}</span></td>
+      <td style="text-align:right;font-family:'DM Mono',monospace;font-size:13px;padding-right:12px;">${fmtNum(p.precio)}</td>
+      <td>
+        <div class="row-actions">
+          <button class="btn-row" style="border-color:var(--accent);color:var(--accent);" onclick="reactivarProduct('${p.id}')">↩ Reactivar</button>
+        </div>
+      </td>
+    </tr>
+  `;
+}
+
+async function toggleInactivos() {
+  mostrarInactivos = document.getElementById('admin-show-inactive').checked;
+
+  if (mostrarInactivos && !productosInactivos.length) {
+    const { data, error } = await db.from('productos')
+      .select('*').eq('activo', false).order('descripcion');
+    if (error) {
+      showToast('Error al cargar eliminados: ' + error.message, 'error');
+      document.getElementById('admin-show-inactive').checked = false;
+      mostrarInactivos = false;
+      return;
+    }
+    productosInactivos = data || [];
+    if (!productosInactivos.length) showToast('No hay productos eliminados', 'success');
+  }
+
+  renderAdminTable();
+}
+
+async function reactivarProduct(productoId) {
+  const p = productosInactivos.find(x => x.id === productoId);
+  if (!p) return;
+
+  try {
+    const { error } = await db.from('productos').update({ activo: true }).eq('id', productoId);
+    if (error) throw error;
+
+    productosInactivos = productosInactivos.filter(x => x.id !== productoId);
+    productos.push(p);
+    productos.sort((a, b) => (a.descripcion || '').localeCompare(b.descripcion || ''));
+    renderAdminTable();
+    showToast('Producto reactivado', 'success');
+  } catch (e) {
+    console.error('Error reactivando producto:', e);
+    showToast('Error al reactivar: ' + (e.message || ''), 'error');
+  }
+}
+
+// ── MODAL PRODUCTO (crear / editar) ──
+function showProductModal(productoId) {
+  const titulo = document.getElementById('product-modal-title');
+  document.getElementById('product-modal-id').value = productoId || '';
+
+  if (productoId) {
+    const p = productos.find(x => x.id === productoId);
+    if (!p) return;
+    titulo.textContent = 'Editar producto';
+    document.getElementById('product-modal-codigo').value = p.codigo || '';
+    document.getElementById('product-modal-descripcion').value = p.descripcion || '';
+    document.getElementById('product-modal-linea').value = p.linea || 'Suministros';
+    document.getElementById('product-modal-precio').value = p.precio ?? '';
+  } else {
+    titulo.textContent = 'Nuevo producto';
+    document.getElementById('product-modal-codigo').value = '';
+    document.getElementById('product-modal-descripcion').value = '';
+    document.getElementById('product-modal-linea').value = 'Suministros';
+    document.getElementById('product-modal-precio').value = '';
+  }
+
+  document.getElementById('product-modal-overlay').style.display = 'flex';
+}
+
+function closeProductModal() {
+  document.getElementById('product-modal-overlay').style.display = 'none';
+}
+
+async function saveProduct() {
+  const id = document.getElementById('product-modal-id').value;
+  const codigo = document.getElementById('product-modal-codigo').value.trim();
+  const descripcion = document.getElementById('product-modal-descripcion').value.trim();
+  const linea = document.getElementById('product-modal-linea').value;
+  const precio = parseFloat(document.getElementById('product-modal-precio').value);
+
+  if (!codigo) { showToast('Falta el código', 'error'); return; }
+  if (!descripcion) { showToast('Falta la descripción', 'error'); return; }
+  if (isNaN(precio) || precio < 0) { showToast('Precio inválido', 'error'); return; }
+
+  const btn = document.getElementById('product-modal-save');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Guardando...';
+
+  try {
+    if (id) {
+      // Editar existente
+      const { error } = await db.from('productos')
+        .update({ codigo, descripcion, linea, precio })
+        .eq('id', id);
+      if (error) throw error;
+
+      const prod = productos.find(p => p.id === id);
+      if (prod) { prod.codigo = codigo; prod.descripcion = descripcion; prod.linea = linea; prod.precio = precio; }
+      showToast('Producto actualizado', 'success');
+    } else {
+      // Crear nuevo
+      const { data, error } = await db.from('productos')
+        .insert({ codigo, descripcion, linea, precio, activo: true })
+        .select()
+        .single();
+      if (error) throw error;
+
+      if (data) productos.push(data);
+      showToast('Producto agregado', 'success');
+    }
+
+    productos.sort((a, b) => (a.descripcion || '').localeCompare(b.descripcion || ''));
+    renderAdminTable();
+    closeProductModal();
+  } catch (e) {
+    console.error('Error guardando producto:', e);
+    showToast('Error al guardar: ' + (e.message || ''), 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Guardar';
+  }
+}
+
+async function deleteProduct(productoId) {
+  const p = productos.find(x => x.id === productoId);
+  if (!p) return;
+  if (!confirm(`¿Eliminar "${p.descripcion}" del catálogo?\n\nDejará de aparecer para hacer pedidos. Los pedidos antiguos no se afectan.`)) return;
+
+  try {
+    // Borrado lógico: se desactiva para no romper el historial
+    const { error } = await db.from('productos').update({ activo: false }).eq('id', productoId);
+    if (error) throw error;
+
+    productos = productos.filter(x => x.id !== productoId);
+    // Mantener en memoria por si se muestran los eliminados / se reactiva
+    p.activo = false;
+    if (!productosInactivos.find(x => x.id === productoId)) productosInactivos.push(p);
+    renderAdminTable();
+    showToast('Producto eliminado', 'success');
+  } catch (e) {
+    console.error('Error eliminando producto:', e);
+    showToast('Error al eliminar: ' + (e.message || ''), 'error');
+  }
+}
+
+function filterAdminTable() {
+  const q = document.getElementById('admin-search').value.toLowerCase();
+  document.querySelectorAll('#admin-tbody tr').forEach(row => {
+    row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
+  });
+}
+
+async function savePrice(productoId) {
+  const newPrice = parseFloat(document.getElementById('price-' + productoId).value);
+  if (isNaN(newPrice) || newPrice < 0) { showToast('Precio inválido', 'error'); return; }
+
+  const { error } = await db.from('productos').update({ precio: newPrice }).eq('id', productoId);
+  if (error) { showToast('Error al guardar precio', 'error'); return; }
+
+  const prod = productos.find(p => p.id === productoId);
+  if (prod) prod.precio = newPrice;
+  showToast('Precio actualizado', 'success');
+}
+
+async function loadBudgetAdmin() {
+  const grid = document.getElementById('budget-grid');
+  const lineas = ['EPP', 'Quimicos', 'Suministros', 'Uniformes', 'Overhead'];
+  const labels = { EPP: 'EPP', Quimicos: 'Químicos', Suministros: 'Suministros', Uniformes: 'Uniformes', Overhead: 'Overhead' };
+
+  const { data: allBudgets } = await db.from('presupuestos').select('*');
+  const budgetMap = {};
+  (allBudgets || []).forEach(b => {
+    if (!budgetMap[b.proyecto_id]) budgetMap[b.proyecto_id] = {};
+    budgetMap[b.proyecto_id][b.linea] = b.monto;
+  });
+
+  grid.innerHTML = proyectos.map(p => `
+    <div class="budget-card">
+      <div class="budget-card-title">${p.nombre}</div>
+      ${lineas.map(l => `
+        <div class="budget-line-row">
+          <span class="budget-line-label">${labels[l]}</span>
+          <input class="budget-line-input" type="number" id="bud-${p.id}-${l}"
+            value="${budgetMap[p.id]?.[l] || 0}" placeholder="0" />
+        </div>
+      `).join('')}
+      <button class="btn-save-budget" onclick="saveBudget('${p.id}')">Guardar presupuestos</button>
+    </div>
+  `).join('');
+}
+
+async function saveBudget(proyectoId) {
+  const lineas = ['EPP', 'Quimicos', 'Suministros', 'Uniformes', 'Overhead'];
+  const upserts = lineas.map(l => ({
+    proyecto_id: proyectoId,
+    linea: l,
+    monto: parseFloat(document.getElementById(`bud-${proyectoId}-${l}`).value) || 0
+  }));
+
+  const { error } = await db.from('presupuestos').upsert(upserts, { onConflict: 'proyecto_id,linea' });
+  if (error) { showToast('Error al guardar presupuestos: ' + error.message, 'error'); return; }
+  showToast('Presupuestos guardados', 'success');
+}
+
+async function loadAdminHistory() {
+  const { data } = await db.from('pedidos')
+    .select('*, proyectos(nombre), pedido_items(*)')
+    .order('created_at', { ascending: false });
+
+  historialAdmin = data || [];
+  renderHistoryMonthFilter('admin-history-filter', historialAdmin, 'filtrarHistorialAdmin');
+  filtrarHistorialAdmin();
+}
+
+async function cambiarPeriodoPedido(pedidoId) {
+ if(!isAdmin())return;
+ const p=historialAdmin.find(x=>x.id===pedidoId);if(!p)return;
+ const nuevo=prompt('Mes de consumo (AAAA-MM):',p.periodo||'2026-12');if(nuevo===null)return;
+ if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(nuevo)){showToast('Use AAAA-MM','error');return;}
+ const {data,error:e}=await db.from('pedidos').select('id').eq('proyecto_id',p.proyecto_id).eq('periodo',nuevo).neq('id',pedidoId).limit(1);
+ if(e){showToast(e.message,'error');return;}if(data?.length){showToast('Ya existe un pedido de ese proyecto para ese mes','warning');return;}
+ const {error}=await db.from('pedidos').update({periodo:nuevo,periodo_confirmado:true}).eq('id',pedidoId);
+ if(error){showToast(error.message,'error');return;}showToast('Mes actualizado','success');await loadAdminHistory();
+}
+
+function filtrarHistorialAdmin() {
+  const selected = document.querySelector('#admin-history-filter select')?.value || 'all';
+  const data = selected === 'all' ? historialAdmin : historialAdmin.filter(p => monthKey(p.created_at) === selected);
+
+  const container = document.getElementById('admin-history');
+  if (!data?.length) { container.innerHTML = '<div class="history-empty">Sin pedidos para el período seleccionado</div>'; return; }
+
+  container.innerHTML = `
+    <table class="admin-table">
+      <thead><tr><th>Fecha</th><th>Proyecto</th><th>Mes de consumo</th><th>Items</th><th style="text-align:right;">Total</th><th>Estado</th><th>Acciones</th></tr></thead>
+      <tbody>
+        ${data.map(p => {
+          const esBorrador = p.estado === 'borrador';
+          const badgeStyle = esBorrador ? 'background:var(--warning-light);color:var(--warning)' : 'background:var(--accent-light);color:var(--accent)';
+          return `
+          <tr>
+            <td>${new Date(p.created_at).toLocaleDateString('es-CR')}</td>
+            <td>${p.proyectos?.nombre || '—'}</td>
+            <td><strong>${p.periodo ? monthLabel(p.periodo) : "Sin asignar"}</strong></td>
+            <td>${p.pedido_items?.length || 0}</td>
+            <td style="text-align:right;font-family:'DM Mono',monospace;">₡${fmtNum(p.total)}</td>
+            <td><span class="linea-badge" style="${badgeStyle}">${esBorrador ? '⏳ Borrador' : '✓ Aprobado'}</span></td>
+            <td style="display:flex;gap:6px;flex-wrap:wrap;padding:6px 8px;">
+              <button onclick="cambiarPeriodoPedido('${p.id}')" style="padding:3px 10px;border:1px solid var(--accent);border-radius:6px;background:transparent;color:var(--accent);font-size:11px;cursor:pointer;">📅 Cambiar mes</button><button onclick="editarPedido('${p.id}')" style="padding:3px 10px;border:1px solid var(--accent);border-radius:6px;background:transparent;color:var(--accent);font-size:11px;cursor:pointer;">✏️ Editar</button>
+              ${esBorrador ? `
+                <button onclick="aprobarPedido('${p.id}')" style="padding:3px 10px;border:none;border-radius:6px;background:var(--accent);color:white;font-size:11px;cursor:pointer;">✅ Aprobar</button>
+              ` : ''}
+              <button onclick="exportPedidoExcel('${p.id}')" style="padding:3px 10px;border:1px solid var(--border);border-radius:6px;background:transparent;color:var(--text);font-size:11px;cursor:pointer;">📊 Excel</button>
+              <button onclick="exportPedidoPDF('${p.id}')" style="padding:3px 10px;border:1px solid var(--border);border-radius:6px;background:transparent;color:var(--text);font-size:11px;cursor:pointer;">📄 PDF</button>
+              <button onclick="eliminarPedido('${p.id}')" style="padding:3px 10px;border:1px solid var(--danger);border-radius:6px;background:transparent;color:var(--danger);font-size:11px;cursor:pointer;">🗑</button>
+            </td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+// ══════════════════════════════════════════
+//  GESTIÓN DE USUARIOS (Supabase)
+// ══════════════════════════════════════════
+async function loadUsuarios() {
+  const { data, error } = await db.from('sbm_usuarios').select('*').order('nombre');
+  if (!error) sbmUsuarios = data || [];
+}
+
+async function renderUsersTable() {
+  await loadUsuarios();
+  const tbody = document.getElementById('users-tbody');
+  if (!tbody) return;
+
+  tbody.innerHTML = sbmUsuarios.map((u) => `
+    <tr>
+      <td>${u.nombre}</td>
+      <td style="font-size:12px; color:var(--muted);">${u.email}</td>
+      <td><span style="font-family:'DM Mono',monospace; background:var(--bg); padding:2px 8px; border-radius:6px; font-size:12px;">${u.pin}</span></td>
+      <td><span class="linea-badge" style="${u.rol === 'admin' ? 'background:var(--warning-light);color:var(--warning)' : 'background:var(--accent-light);color:var(--accent)'}">${u.rol}</span></td>
+      <td style="font-size:12px;">${u.proyecto_nombre || '—'}</td>
+      <td><span class="linea-badge" style="${u.activo ? 'background:var(--accent-light);color:var(--accent)' : 'background:var(--danger-light);color:var(--danger)'}">${u.activo ? 'Activo' : 'Inactivo'}</span></td>
+      <td>
+        <button onclick="editUser('${u.id}')" style="padding:3px 10px; border:1px solid var(--border); border-radius:6px; background:transparent; color:var(--text); font-size:12px; cursor:pointer; margin-right:4px;">Editar</button>
+        ${u.email !== 'admin@sbm.com' ? `<button onclick="toggleUserActivo('${u.id}', ${u.activo})" style="padding:3px 10px; border:1px solid var(--border); border-radius:6px; background:transparent; color:var(--muted); font-size:12px; cursor:pointer;">${u.activo ? 'Desactivar' : 'Activar'}</button>` : ''}
+      </td>
+    </tr>
+  `).join('');
+}
+
+function showUserModal(user = null) {
+  const sel = document.getElementById('user-modal-proyecto');
+  sel.innerHTML = '<option value="">— Sin proyecto —</option>';
+  proyectos.forEach(p => {
+    const opt = document.createElement('option');
+    opt.value = p.nombre;
+    opt.textContent = p.nombre;
+    sel.appendChild(opt);
+  });
+
+  document.getElementById('user-modal-id').value = user?.id || '';
+  document.getElementById('user-modal-title').textContent = user ? 'Editar usuario' : 'Nuevo usuario';
+  document.getElementById('user-modal-nombre').value = user?.nombre || '';
+  document.getElementById('user-modal-email').value = user?.email || '';
+  document.getElementById('user-modal-pin').value = user?.pin || '';
+  document.getElementById('user-modal-rol').value = user?.rol || 'supervisor';
+  document.getElementById('user-modal-proyecto').value = user?.proyecto_nombre || '';
+  toggleProyectoField();
+  document.getElementById('user-modal-overlay').style.display = 'flex';
+  setTimeout(() => document.getElementById('user-modal-nombre').focus(), 100);
+}
+
+function editUser(userId) {
+  const user = sbmUsuarios.find(u => u.id === userId);
+  if (user) showUserModal(user);
+}
+
+async function toggleUserActivo(userId, currentActivo) {
+  const { error } = await db.from('sbm_usuarios').update({ activo: !currentActivo }).eq('id', userId);
+  if (error) { showToast('Error al actualizar usuario', 'error'); return; }
+  showToast(currentActivo ? 'Usuario desactivado' : 'Usuario activado', 'success');
+  renderUsersTable();
+}
+
+function toggleProyectoField() {
+  const rol = document.getElementById('user-modal-rol').value;
+  document.getElementById('user-modal-proyecto-wrap').style.display = rol === 'admin' ? 'none' : 'block';
+}
+
+function closeUserModal() {
+  document.getElementById('user-modal-overlay').style.display = 'none';
+}
+
+async function saveUser() {
+  const nombre = document.getElementById('user-modal-nombre').value.trim();
+  const email = document.getElementById('user-modal-email').value.trim().toLowerCase();
+  const pin = document.getElementById('user-modal-pin').value.trim();
+  const rol = document.getElementById('user-modal-rol').value;
+  const proyecto_nombre = document.getElementById('user-modal-proyecto').value || null;
+  const userId = document.getElementById('user-modal-id').value;
+
+  if (!nombre) { showToast('Ingresá el nombre', 'warning'); return; }
+  if (!email) { showToast('Ingresá el correo', 'warning'); return; }
+  if (!pin) { showToast('Ingresá el PIN', 'warning'); return; }
+
+  const userData = { nombre, email, pin, rol, proyecto_nombre };
+
+  let error;
+  if (userId) {
+    ({ error } = await db.from('sbm_usuarios').update(userData).eq('id', userId));
+  } else {
+    ({ error } = await db.from('sbm_usuarios').insert({ ...userData, activo: true }));
+  }
+
+  if (error) {
+    showToast(error.message.includes('unique') ? 'Ese correo ya existe' : 'Error al guardar', 'error');
+    return;
+  }
+
+  showToast(userId ? 'Usuario actualizado' : 'Usuario creado', 'success');
+  closeUserModal();
+  renderUsersTable();
+}
+
+// ══════════════════════════════════════════
+//  VISTA FUNCIONARIO
+// ══════════════════════════════════════════
+let funcItems = [];
+
+function showFuncionarioView() {
+  document.getElementById('app-screen').style.display = 'none';
+  document.getElementById('admin-screen').style.display = 'none';
+  document.getElementById('funcionario-screen').style.display = 'block';
+  funcItems = [];
+  renderFuncOrder();
+}
+
+function onFuncSearch() {
+  const q = document.getElementById('func-search-input').value.toLowerCase().trim();
+  const results = document.getElementById('func-search-results');
+  if (q.length < 2) { results.classList.remove('visible'); return; }
+
+  const filtered = productos.filter(p =>
+    p.codigo.toLowerCase().includes(q) || p.descripcion.toLowerCase().includes(q)
+  ).slice(0, 15);
+
+  if (!filtered.length) {
+    results.innerHTML = '<div class="search-item" style="color:var(--muted);">Sin resultados</div>';
+  } else {
+    results.innerHTML = filtered.map(p => `
+      <div class="search-item" onclick="addFuncProduct('${p.id}')">
+        <div class="search-item-info">
+          <div class="search-item-code">${p.codigo}</div>
+          <div class="search-item-name">${p.descripcion}</div>
+        </div>
+        <span class="linea-badge linea-${p.linea}">${p.linea}</span>
+      </div>
+    `).join('');
+  }
+  results.classList.add('visible');
+}
+
+function showFuncResults() {
+  if (document.getElementById('func-search-input').value.length >= 2)
+    document.getElementById('func-search-results').classList.add('visible');
+}
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('#func-search-input') && !e.target.closest('#func-search-results'))
+    document.getElementById('func-search-results')?.classList.remove('visible');
+});
+
+function addFuncProduct(productoId) {
+  const prod = productos.find(p => p.id === productoId);
+  if (!prod) return;
+
+  const existing = funcItems.find(i => i.producto_id === productoId);
+  if (existing) {
+    existing.cantidad++;
+  } else {
+    funcItems.push({
+      id: Date.now(),
+      producto_id: prod.id,
+      codigo: prod.codigo,
+      descripcion: prod.descripcion,
+      linea: prod.linea,
+      cantidad: 1
+    });
+  }
+
+  document.getElementById('func-search-input').value = '';
+  document.getElementById('func-search-results').classList.remove('visible');
+  renderFuncOrder();
+}
+
+function updateFuncQty(itemId, delta) {
+  const item = funcItems.find(i => i.id === itemId);
+  if (!item) return;
+  item.cantidad = Math.max(1, item.cantidad + delta);
+  renderFuncOrder();
+}
+
+function setFuncQty(itemId, val) {
+  const item = funcItems.find(i => i.id === itemId);
+  if (!item) return;
+  item.cantidad = Math.max(1, parseInt(val) || 1);
+}
+
+function removeFuncItem(itemId) {
+  funcItems = funcItems.filter(i => i.id !== itemId);
+  renderFuncOrder();
+}
+
+function renderFuncOrder() {
+  const tbody = document.getElementById('func-order-tbody');
+  const empty = document.getElementById('func-order-empty');
+  const table = document.getElementById('func-order-table');
+  const badge = document.getElementById('func-count-badge');
+  const btn = document.getElementById('func-btn-send');
+
+  badge.textContent = funcItems.length + ' items';
+  btn.disabled = funcItems.length === 0;
+
+  if (!funcItems.length) {
+    empty.style.display = 'block';
+    table.style.display = 'none';
+    return;
+  }
+
+  empty.style.display = 'none';
+  table.style.display = 'table';
+
+  tbody.innerHTML = funcItems.map(item => `
+    <tr>
+      <td><span style="font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);">${item.codigo}</span></td>
+      <td>
+        <div>${item.descripcion}</div>
+        <span class="linea-badge linea-${item.linea}" style="margin-top:3px;display:inline-block;">${item.linea}</span>
+      </td>
+      <td>
+        <div class="qty-control" style="justify-content:center;">
+          <button class="qty-btn" onclick="updateFuncQty(${item.id}, -1)">−</button>
+          <input class="qty-input" type="number" value="${item.cantidad}" min="1"
+            onchange="setFuncQty(${item.id}, this.value)" />
+          <button class="qty-btn" onclick="updateFuncQty(${item.id}, 1)">+</button>
+        </div>
+      </td>
+      <td>
+        <button class="btn-remove" onclick="removeFuncItem(${item.id})">✕</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+async function enviarSolicitud(){showToast('No disponible en Creative','warning')}
+function showAdminTab(tab) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.admin-tab').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  event.target.classList.add('active');
+}
+
+// ══════════════════════════════════════════
+//  UTILIDADES
+// ══════════════════════════════════════════
+function fmtNum(n) {
+  return Number(n).toLocaleString('es-CR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function showToast(msg, type = 'success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast ' + type + ' show';
+  setTimeout(() => t.classList.remove('show'), 3500);
+}
+function creativeView(v){document.querySelectorAll('.creative-nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===v));const cards=[...document.querySelectorAll('#app-screen .app-layout > div > .card')];cards.forEach(c=>{c.style.display='none'});if(v==='new'){for(const id of ['search-input','gasto-desc','order-table','btn-send'])document.getElementById(id).closest('.card').style.display='block';document.getElementById('budget-display').style.display='none'}if(v==='history'||v==='approval'){document.getElementById('history-list').closest('.card').style.display='block';renderHistorial(v==='approval'?historialProyecto.filter(p=>p.estado==='borrador'):historialProyecto)}if(v==='budget'){document.getElementById('budget-display').closest('.card').style.display='block';document.getElementById('budget-display').style.display='block';document.getElementById('pedido-notas').parentElement.style.display='none';document.getElementById('btn-send').style.display='none'}else{document.getElementById('pedido-notas').parentElement.style.display='';document.getElementById('btn-send').style.display=''}document.getElementById('creative-budget-edit').hidden=v!=='budget';}const oldEdit=editarPedido;editarPedido=async id=>{creativeView('new');await oldEdit(id)};async function creativeBoot(){currentUser=parent.creativeOrdersUser();await initApp();document.getElementById('select-proyecto').value='creative';await onProyectoChange();const nav=document.createElement('div');nav.className='creative-nav';nav.innerHTML='<button onclick="doLogout()">← Menú principal</button><button data-view="new" onclick="creativeView(\'new\')">Nuevo pedido</button><button data-view="history" onclick="creativeView(\'history\')">Historial</button><button data-view="approval" onclick="creativeView(\'approval\')">Aprobaciones</button><button data-view="budget" onclick="creativeView(\'budget\')">Presupuesto</button><button onclick="parent.closeCreativeInventory();parent.openCreativeInventory()">Catálogo / Inventario</button>';document.getElementById('app-screen').before(nav);const edit=document.createElement('div');edit.id='creative-budget-edit';edit.className='creative-nav';edit.innerHTML='<button onclick="creativeBudget()">Configurar presupuesto</button>';nav.after(edit);creativeView('new')}async function creativeBudget(){const val=prompt('Presupuesto de suministros en colones',presupuestos.Suministros||0);if(val===null||!Number.isFinite(Number(val))||Number(val)<0)return;await parent.creativeBudget(Number(val));await loadPresupuestos('creative');renderBudget()}creativeBoot().catch(e=>{document.body.textContent='No se pudo abrir Pedidos: '+e.message});
+</script>
+</body>
+</html>
