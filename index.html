@@ -1,7 +1,7 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LillyTech Creative</title><link rel="stylesheet" href="./ventas/cotizaciones.css"><style> *{box-sizing:border-box}body{margin:0;background:#B8B0A0;color:#123C46;font:16px system-ui}header{background:#123C46;color:white;padding:24px}main{max-width:1000px;margin:auto;padding:20px}section,article{background:#D8D0C1;border-radius:16px;padding:20px;margin-bottom:16px}input,select,button{font:inherit;padding:12px;border:1px solid #899E98;border-radius:9px;max-width:100%}input,select{width:100%;margin:6px 0 12px}button{background:#27A99D;color:#123C46;font-weight:bold;cursor:pointer}nav{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.grid article{border-top:4px solid #FF7867}h1{margin:0}small{color:#b8e8e2}#msg{white-space:pre-wrap}li{padding:8px;border-bottom:1px solid #ddd}label{display:block} [hidden]{display:none!important}#inventory-summary article{padding:12px;margin:8px 0;border:1px solid #d6e2e1}#inventory-summary article p{margin:6px 0}#inventory-summary details{margin-top:8px}summary{cursor:pointer;font-weight:600;padding:8px 0}#inventory-summary h2{font-size:20px}body.inventory-open>header,body.inventory-open #msg{display:none}body.inventory-open main{padding:0;max-width:none}body.inventory-open{overflow:hidden}input,select{background:#E0D8C9;color:#123C46} </style></head><body><header><small>LILLYTECH · CREA · PRODUCE · CRECE</small><h1>LillyTech Creative</h1></header><main><p id="msg" role="status"></p><section id="login"><h2>Acceso privado</h2><form id="auth"><label>Correo<input type="email" name="email" required></label><label>Contraseña<input type="password" name="password" required></label><button>Ingresar</button></form></section><div id="app" hidden><button id="logout">Cerrar sesión</button><h2>Panel de inversión</h2><div class="grid"><article>Capital prestado<h2 id="capital">—</h2></article><article>Capital devuelto<h2 id="devuelto">—</h2></article><article>Saldo pendiente<h2 id="saldo">—</h2></article></div><nav id="nav"></nav><section><h2 id="heading"></h2><form id="entry"></form><ul id="records"></ul></section></div></main><script type="module">
 const URLBASE='https://evzuebgsmhcfrdlzirkt.supabase.co',KEY='sb_publishable_wiDTy-ta4nRsUdm1_iSeRQ_94Bp5rmr';
 const $=id=>document.getElementById(id),msg=t=>$('msg').textContent=t, money=n=>new Intl.NumberFormat('es-CR',{style:'currency',currency:'CRC'}).format(n);
-let session=null, current='prestamos', loans=[], suppliers=[], items=[];
+let session=null, access=null, current='prestamos', loans=[], suppliers=[], items=[];
 const config={prestamos:['Préstamos de Lilly',[['concepto','Concepto'],['fecha','Fecha','date'],['monto','Monto prestado','number'],['notas','Notas']]],cuotas:['Cuotas programadas',[['prestamo_id','Préstamo','loan'],['vencimiento','Vencimiento','date'],['monto','Monto','number']]],abonos:['Abonos',[['prestamo_id','Préstamo','loan'],['fecha','Fecha','date'],['monto','Monto devuelto','number'],['notas','Notas']]],proveedores:['Proveedores',[['nombre','Nombre'],['telefono','Teléfono'],['correo','Correo','email'],['notas','Notas']]],cotizaciones:['Cotizaciones',[['proveedor_id','Proveedor','supplier'],['concepto','Concepto'],['fecha','Fecha','date'],['monto','Monto','number']]],compras:['Compras',[['proveedor_id','Proveedor','supplier'],['concepto','Concepto'],['fecha','Fecha','date'],['monto','Monto','number'],['referencia','Referencia']]],inventario:['Inventario',[['nombre','Artículo'],['unidad','Unidad'],['costo_unitario','Costo unitario','number'],['minimo','Existencia mínima','number']]],movimientos_inventario:['Movimientos de inventario',[['articulo_id','Artículo','item'],['fecha','Fecha','date'],['cantidad','Cantidad (+ entrada / - salida)','number'],['concepto','Concepto']]],activos:['Activos',[['nombre','Nombre'],['fecha','Fecha','date'],['costo','Costo','number'],['vida_meses','Vida útil en meses','number'],['valor_residual','Valor residual','number']]],movimientos_financieros:['Finanzas',[['fecha','Fecha','date'],['concepto','Concepto'],['tipo','Tipo','type'],['monto','Monto','number'],['cuenta','Cuenta']]]};
 async function request(path,method='GET',data,prefer='return=representation'){const r=await fetch(URLBASE+path,{method,headers:{apikey:KEY,Authorization:'Bearer '+(session?.access_token||KEY),'Content-Type':'application/json',Prefer:prefer},...(data?{body:JSON.stringify(data)}:{})});const j=await r.json().catch(()=>null);if(!r.ok)throw Error(j?.message||j?.error_description||j?.msg||'Error '+r.status);return j}
 const list=t=>request('/rest/v1/'+t+'?select=*&order=creado.desc');
@@ -19,8 +19,20 @@ async function render(table,isActive){
  const records=await list(table);
  if(!isActive())return;
  const [title,fields]=config[table];$('heading').textContent=title;const form=$('entry');form.replaceChildren();for(const [name,label,type='text'] of fields){const l=node('label',label);let el;if(['loan','supplier','item','type'].includes(type)){el=node('select');const options=type==='loan'?loans.map(x=>[x.id,x.concepto]):type==='supplier'?suppliers.map(x=>[x.id,x.nombre]):type==='item'?items.map(x=>[x.id,x.nombre]):['venta','gasto','compra_activo','compra_inventario','otro_ingreso','otro_egreso'].map(x=>[x,x]);el.add(new Option('Seleccionar',''));for(const [v,t] of options)el.add(new Option(t,v));}else{el=node('input');el.type=type;if(type==='number')el.step=name==='vida_meses'?'1':'0.001';if(type==='date')el.value=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Costa_Rica',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());}el.name=name;el.required=!['notas','telefono','correo','referencia','proveedor_id','vida_meses','valor_residual'].includes(name);l.append(el);form.append(l)}form.append(node('button','Guardar'));$('records').replaceChildren(...records.map(x=>node('li',fields.map(([k,l,t])=>l+': '+(t==='loan'?(loans.find(y=>y.id===x[k])?.concepto||'—'):t==='supplier'?(suppliers.find(y=>y.id===x[k])?.nombre||'—'):t==='item'?(items.find(y=>y.id===x[k])?.nombre||'—'):x[k]??'—')).join(' · '))));}
-$('auth').onsubmit=async e=>{e.preventDefault();try{session=await request('/auth/v1/token?grant_type=password','POST',Object.fromEntries(new FormData(e.target)));$('login').hidden=true;$('app').hidden=false;await render();msg('Sesión iniciada')}catch(e){msg(e.message)}};
-$('logout').onclick=()=>{if($('ventas-panel')?.requestClose?.()===false)return;showMenu();session=null;$('app').hidden=true;$('login').hidden=false;$('auth').reset();msg('Sesión cerrada')};
+$('auth').onsubmit=async e=>{
+ e.preventDefault();
+ const submit=e.target.querySelector('button');
+ submit.disabled=true;
+ try{
+  session=await request('/auth/v1/token?grant_type=password','POST',Object.fromEntries(new FormData(e.target)));
+  [access]=await request('/rest/v1/rpc/creative_mi_acceso','POST',{});
+  if(!access)throw Error('Esta cuenta todavía no tiene acceso a Creative. Contactá a la administración.');
+  $('login').hidden=true;$('app').hidden=false;
+  showMenu();
+ }catch(e){session=null;access=null;msg(e.message)}
+ finally{submit.disabled=false}
+};
+$('logout').onclick=()=>{if($('ventas-panel')?.requestClose?.()===false)return;session=null;access=null;showMenu();$('app').hidden=true;$('login').hidden=false;$('auth').reset();msg('Sesión cerrada')};
 for(const [k,[title]] of Object.entries(config)){const b=node('button',title);b.onclick=()=>{current=k;render().catch(e=>msg(e.message))};$('nav').append(b)}
 $('entry').onsubmit=async e=>{e.preventDefault();const form=e.target,table=current;let version=renderVersion;const b=form.querySelector('button');b.disabled=true;try{const data=Object.fromEntries([...new FormData(form)].filter(([k,v])=>v!==''));if(table==='movimientos_inventario'){const direction=data.direccion;delete data.direccion;const qty=Number(data.cantidad);if(!Number.isFinite(qty)||qty<=0)throw Error('Ingresa una cantidad positiva.');if(!['entrada','salida'].includes(direction))throw Error('Selecciona entrada o salida.');data.cantidad=direction==='salida'?-qty:qty;if(direction==='salida'){const moves=await list('movimientos_inventario');const stock=moves.filter(x=>x.articulo_id===data.articulo_id).reduce((s,x)=>s+Number(x.cantidad),0);if(qty>stock)throw Error('Existencia insuficiente: '+stock);}}if(table==='abonos'){const loan=loans.find(x=>x.id===data.prestamo_id);const a=await list('abonos');if(Number(data.monto)>Number(loan.monto)-a.filter(x=>x.prestamo_id===loan.id).reduce((s,x)=>s+Number(x.monto),0))throw Error('El abono supera el saldo del préstamo.')}await request('/rest/v1/'+table,'POST',data);if(version===renderVersion){const pendingRender=render();version=renderVersion;await pendingRender;if(version===renderVersion)msg('Registro guardado')}}catch(e){if(version===renderVersion)msg(e.message)}finally{b.disabled=false}};
 
@@ -58,7 +70,7 @@ const detail=$('entry').closest('section'), dashboard=$('capital').closest('.gri
 $('nav').hidden=true;
 async function openVentas(choice,quote){
  const owner=session?.user?.id;
- if(!owner)return;
+ if(!owner||!canUseSales())return;
  ++renderVersion;
  selectedView=null;
  msg('');
@@ -87,6 +99,32 @@ async function openVentas(choice,quote){
   }
  }catch(e){panel.textContent='No se pudo abrir Ventas. '+e.message}
 }
+function canManageInventory(){return ['admin','inventario'].includes(access?.perfil)}
+function canUseSales(){return ['admin','ventas'].includes(access?.perfil)}
+async function openTeamScreen(kind){
+ const actor=session?.user?.id;
+ if(!actor||!access||(kind==='team'&&access.perfil!=='admin'))return;
+ ++renderVersion;
+ msg('');
+ const panel=node('section');
+ panel.id='ventas-panel';
+ navigation.replaceChildren();
+ const back=node('button','← Menú principal');
+ back.onclick=()=>{if(panel.requestClose?.()===false)return;showMenu()};
+ navigation.append(back);
+ navigation.after(panel);
+ panel.textContent='Cargando…';
+ try{
+  const {mountStock,mountTeam}=await import('./equipo/equipo.js');
+  if(!panel.isConnected||session?.user?.id!==actor)return;
+  const authorizedRequest=(...args)=>{
+   if(session?.user?.id!==actor)throw Error('Iniciá sesión para continuar.');
+   return request(...args);
+  };
+  if(kind==='team')mountTeam(panel,authorizedRequest);
+  else await mountStock(panel,authorizedRequest);
+ }catch(e){if(panel.isConnected)panel.textContent=e.message}
+}
 function showMenu(){
  ++renderVersion;
  msg('');
@@ -95,8 +133,32 @@ function showMenu(){
  document.getElementById('inventory-summary')?.remove();
  navigation.replaceChildren(node('h2',selectedModule||'Menú principal'));
  if(selectedModule){const b=node('button','← Menú principal');b.onclick=()=>{selectedModule='';showMenu()};navigation.append(b);}
- const choices=selectedModule?modules[selectedModule]:Object.keys(modules).map(x=>[x]);
- for(const choice of choices){const b=node('button',choice[0]);b.style.cssText='display:block;width:100%;margin:8px 0;text-align:left';b.onclick=()=>{if(!selectedModule){if(choice[0]==='Inventario'){openCreativeInventory();return}selectedModule=choice[0];showMenu()}else{if(choice[1]==='pedidos'){openCreativeInventory('pedidos-v2.html?v=5');return}if(choice[1].startsWith('ventas-')){openVentas(choice);return}selectedView=choice;current=choice[1];msg('');render().catch(e=>msg(e.message))}};navigation.append(b)}
+ const available=access?.perfil==='admin' ? [...Object.keys(modules),'Personal y acceso']
+  : canUseSales() ? ['Inventario','Ventas y clientes'] : access ? ['Inventario'] : [];
+ const choices=selectedModule
+  ? modules[selectedModule].filter(choice=>access?.perfil==='admin'||choice[1]!=='ventas-perfil')
+  : available.map(label=>[label]);
+ for(const choice of choices){
+  const b=node('button',choice[0]);
+  b.style.cssText='display:block;width:100%;margin:8px 0;text-align:left';
+  b.onclick=()=>{
+   if(!selectedModule){
+    if(choice[0]==='Inventario'){
+     if(canManageInventory())openCreativeInventory();
+     else openTeamScreen('stock');
+     return;
+    }
+    if(choice[0]==='Personal y acceso'){openTeamScreen('team');return}
+    selectedModule=choice[0];showMenu();
+   }else{
+    if(choice[1]==='pedidos'){openCreativeInventory('pedidos-v2.html?v=5');return}
+    if(choice[1].startsWith('ventas-')){openVentas(choice);return}
+    selectedView=choice;current=choice[1];msg('');render().catch(e=>msg(e.message));
+   }
+  };
+  navigation.append(b);
+ }
+
 }
 render=async function(){
  const view=selectedView;
@@ -122,9 +184,9 @@ render=async function(){
  }else if(table==='movimientos_inventario'){$('entry').hidden=mode==='history';$('records').hidden=mode!=='history';}
  else if(mode==='dashboard'){detail.hidden=true;}
 };
-window.creativeInventoryUser=()=>session?.user?.user_metadata?.full_name||(session?.user?.email==='iretana@yahoo.com'?'Lilly':session?.user?.email?.split('@')[0]||'Creative');
+window.creativeInventoryUser=()=>access?.nombre||'Creative';
 window.closeCreativeInventory=()=>{document.getElementById('creative-inventory-frame')?.remove();navigation.hidden=false;$('logout').hidden=false;document.body.classList.remove('inventory-open');selectedModule='';showMenu()};
-function openCreativeInventory(page='inventario-v2.html?v=3'){++renderVersion;selectedView=null;msg('');document.body.classList.add('inventory-open');navigation.hidden=true;detail.hidden=true;dashboard.hidden=true;dashboardTitle.hidden=true;$('logout').hidden=true;const f=node('iframe');f.id='creative-inventory-frame';f.src=page;f.style.cssText='display:block;width:100%;height:100dvh;border:0;border-radius:0';navigation.after(f)}
+function openCreativeInventory(page='inventario-v2.html?v=3'){if(page.startsWith('pedidos')?access?.perfil!=='admin':!canManageInventory())return;++renderVersion;selectedView=null;msg('');document.body.classList.add('inventory-open');navigation.hidden=true;detail.hidden=true;dashboard.hidden=true;dashboardTitle.hidden=true;$('logout').hidden=true;const f=node('iframe');f.id='creative-inventory-frame';f.src=page;f.style.cssText='display:block;width:100%;height:100dvh;border:0;border-radius:0';navigation.after(f)}
 window.creativeInventory=async(method,t,q='',data)=>{
 if(!session?.access_token)throw Error('Sesión requerida');
 const rows=Array.isArray(data)?data:[data];
@@ -139,7 +201,7 @@ if(t==='products'){
  if(method==='DELETE'&&id)return request(path('inventario','id=eq.'+encodeURIComponent(id)),method);
 }
 if(t==='movements'){
- if(method==='GET'){let r=(await moves()).map(m=>({id:m.id,project_id:'creative',product_id:m.articulo_id,type:m.cantidad>0?'entrada':'salida',qty:Math.abs(m.cantidad),date:m.fecha,responsable:m.concepto,created_at:m.creado}));for(const [k,v] of query){if(k==='type')r=r.filter(m=>m.type===v.slice(3));if(k==='date')r=r.filter(m=>v.startsWith('gte.')?m.date>=v.slice(4):m.date<=v.slice(4));}if(query.get('order')?.startsWith('date'))r.sort((a,b)=>a.date.localeCompare(b.date)||a.created_at.localeCompare(b.created_at));return r.slice(0,Number(query.get('limit'))||r.length)}
+ if(method==='GET'){let r=(await moves()).map(m=>({id:m.id,project_id:'creative',product_id:m.articulo_id,type:m.cantidad>0?'entrada':'salida',qty:Math.abs(m.cantidad),date:m.fecha,responsable:m.registrado_nombre&&m.concepto!==m.registrado_nombre&&!m.concepto.endsWith(' · '+m.registrado_nombre)?m.concepto+' · '+m.registrado_nombre:m.concepto,created_at:m.creado}));for(const [k,v] of query){if(k==='type')r=r.filter(m=>m.type===v.slice(3));if(k==='date')r=r.filter(m=>v.startsWith('gte.')?m.date>=v.slice(4):m.date<=v.slice(4));}if(query.get('order')?.startsWith('date'))r.sort((a,b)=>a.date.localeCompare(b.date)||a.created_at.localeCompare(b.created_at));return r.slice(0,Number(query.get('limit'))||r.length)}
  if(method==='POST')return request(path('movimientos_inventario'),method,rows.map(m=>({articulo_id:m.product_id,fecha:m.date,cantidad:m.type==='salida'?-Number(m.qty):Number(m.qty),concepto:m.responsable||'Movimiento'})));
  if(method==='DELETE'&&id)return request(path('movimientos_inventario','articulo_id=eq.'+encodeURIComponent(id)),method);
 }

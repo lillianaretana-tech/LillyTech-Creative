@@ -290,6 +290,12 @@ export function mountVentas(panel, view, request, quote) {
     else openFiscalSummary(record);
   }
 
+  function actorText(record) {
+    return [record.registrado_nombre && 'Registró: '+record.registrado_nombre,
+      record.entregado_nombre && 'Entregó: '+record.entregado_nombre,
+      record.cobrado_nombre && 'Cobró: '+record.cobrado_nombre].filter(Boolean).join(' · ');
+  }
+
   function showDelivery(record, screen) {
     const box = el('fieldset');
     box.append(el('legend', 'Entrega'));
@@ -330,6 +336,7 @@ export function mountVentas(panel, view, request, quote) {
     const summary = el('pre', summaryText(record.datos));
     summary.className = 'ventas-resumen';
     content.append(summary);
+    if (actorText(record)) content.append(el('p',actorText(record)));
     const actions = actionBar(button('Historial de ventas', () => {
       if (panel.requestClose()) openHistory();
     }));
@@ -444,6 +451,7 @@ export function mountVentas(panel, view, request, quote) {
       if (panel.requestClose()) openEditor(record);
     }));
     content.append(instructions, summary, actions);
+    if (actorText(record)) content.append(el('p',actorText(record)));
     showDelivery(record, screen);
 
     const reference = el('form');
