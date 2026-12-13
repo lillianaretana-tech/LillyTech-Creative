@@ -1,0 +1,54 @@
+#ventas-panel {
+  --petroleo:#123c46;
+  --turquesa:#108b7f;
+  --crema:#f8f4eb;
+  background:var(--crema);
+  padding:clamp(12px, 4vw, 26px);
+}
+#ventas-panel h2, #ventas-panel h3 {margin-top:0}
+#ventas-panel :is(input,select,textarea) {
+  display:block;
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  margin:6px 0 0;
+  padding:10px;
+  color:var(--petroleo);
+  background:#fffdf8;
+  border:1px solid #9baaa6;
+  border-radius:8px;
+  font:inherit;
+}
+#ventas-panel textarea {resize:vertical;min-height:66px}
+#ventas-panel label {min-width:0;font-weight:600}
+#ventas-panel fieldset {
+  margin:0 0 18px;
+  min-inline-size:0;
+  border:1px solid #bdccc7;
+  border-radius:12px;
+  padding:clamp(10px, 3vw, 16px);
+}
+#ventas-panel legend {font-weight:700;padding:0 6px}
+#ventas-panel .ventas-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#ventas-panel .ventas-ancho {grid-column:1 / -1}
+#ventas-panel .ventas-acciones {display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:12px 0}
+#ventas-panel button {min-height:44px;border-color:#678a87;background:#e3eeea;color:#123c46;text-align:left}
+#ventas-panel button.ventas-principal {background:var(--petroleo);color:white}
+#ventas-panel button:disabled {opacity:.6;cursor:wait}
+#ventas-panel .cItem {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:12px 0;border-bottom:1px solid #bdccc7}
+#ventas-panel .cItem:last-child {border:0}
+#ventas-panel .ventas-linea-pie {display:flex;align-items:center;justify-content:space-between;gap:8px}
+#ventas-panel .ventas-totales {margin:12px 0 12px auto;max-width:350px}
+#ventas-panel .ventas-totales div {display:flex;justify-content:space-between;gap:8px;padding:6px 10px}
+#ventas-panel .ventas-totales dd {margin:0;text-align:right;font-variant-numeric:tabular-nums}
+#ventas-panel .ventas-total {background:var(--petroleo);color:white;border-radius:8px;font-weight:750}
+#ventas-panel .ventas-lista {padding:0;list-style:none}
+#ventas-panel .ventas-lista li {padding:12px 0;overflow-wrap:anywhere}
+#ventas-panel .ventas-lista p {margin:4px 0}
+#ventas-panel .ventas-status {min-height:1.35em;margin:8px 0;overflow-wrap:anywhere}
+#ventas-panel .ventas-status[data-error] {color:#a02420}
+#ventas-panel [data-vista=catalogo] {scroll-margin-top:12px}
+@media (max-width:540px) {
+  #ventas-panel .ventas-grid {grid-template-columns:minmax(0,1fr)}
+  #ventas-panel .cItem {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
