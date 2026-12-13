@@ -49,7 +49,18 @@ function wrap(text, font, size, width) {
   return lines;
 }
 
-export async function createQuotePdf({ fields, items, issuer }) {
+export function createQuotePdf({ fields, items, issuer }) {
+  return createCommercialPdf({ fields, items, issuer });
+}
+
+export function createPaymentPdf(data) {
+  if (!data.pago?.date || !data.pago.method || calcularTotales(data.items).total <= 0) {
+    throw Error('La venta requiere un pago registrado para generar la constancia.');
+  }
+  return createCommercialPdf(data);
+}
+
+async function createCommercialPdf({ fields, items, issuer, pago }) {
   const { PDFDocument, StandardFonts, rgb, PageSizes } = await pdfLibrary();
   const document = await PDFDocument.create();
   const regular = await document.embedFont(StandardFonts.Helvetica);
@@ -72,7 +83,9 @@ export async function createQuotePdf({ fields, items, issuer }) {
   let page;
   let y;
 
-  document.setTitle('Cotización - ' + clean(fields.subject || fields.client));
+  const type = pago ? 'Constancia de pago' : 'Cotización';
+  const subject = pago ? fields.client : fields.subject || fields.client;
+  document.setTitle(type + (subject ? ' - ' + clean(subject) : ''));
   document.setAuthor(brand);
   document.setLanguage('es-CR');
 
@@ -95,7 +108,7 @@ export async function createQuotePdf({ fields, items, issuer }) {
     page = document.addPage(PageSizes.Letter);
     rectangle(left, height - 39, 32, 4, turquoise);
     draw(brand, left, height - 62, { size: first ? 18 : 14, font: bold });
-    draw('COTIZACIÓN COMERCIAL', right, height - 60, { size: 9, font: bold, color: turquoise, align: 'right' });
+    draw(pago ? 'DOCUMENTO NO FISCAL' : 'COTIZACIÓN COMERCIAL', right, height - 60, { size: 9, font: bold, color: turquoise, align: 'right' });
     rule(height - 74);
     y = height - 94;
   }
@@ -118,16 +131,17 @@ export async function createQuotePdf({ fields, items, issuer }) {
   }
 
   newPage(true);
-  for (const line of wrap(clean(fields.subject || 'Propuesta comercial'), bold, 25, bodyWidth)) {
+  for (const line of wrap(clean(pago ? type : fields.subject || 'Propuesta comercial'), bold, 25, bodyWidth)) {
     draw(line, left, y, { size: 25, font: bold });
     y -= 29;
   }
   y -= 3;
-  draw('Emitida ' + fechaVisible(fields.date), left, y, { size: 10, color: gray });
-  draw('Válida hasta ' + fechaVisible(fields.expires), right, y, { size: 10, color: gray, align: 'right' });
+  draw((pago ? 'Fecha de pago ' : 'Emitida ') + fechaVisible(pago?.date || fields.date), left, y, { size: 10, color: gray });
+  draw(pago ? 'Fecha de venta ' + fechaVisible(fields.date) : 'Válida hasta ' + fechaVisible(fields.expires),
+    right, y, { size: 10, color: gray, align: 'right' });
   y -= 26;
-  const clientDetails = [fields.client, fields.contact, fields.email, fields.phone, fields.address].filter(Boolean);
-  block('PREPARADA PARA', clientDetails.join('\n'));
+  const clientDetails = (pago ? [fields.client] : [fields.client, fields.contact, fields.email, fields.phone, fields.address]).filter(Boolean);
+  block(pago ? 'CLIENTE' : 'PREPARADA PARA', clientDetails.join('\n'));
 
   const columns = [left + 8, left + 238, left + 322, left + 371, left + 420, right - 9];
   function tableHeader() {
@@ -176,13 +190,17 @@ export async function createQuotePdf({ fields, items, issuer }) {
     y -= 19;
   }
   rectangle(totalLeft, y - 2, right - totalLeft, 34, petrol);
-  draw('Total', totalLeft + 12, y - 23, { size: 12, font: bold, color: white });
+  draw(pago ? 'Pago recibido' : 'Total', totalLeft + 12, y - 23, { size: 12, font: bold, color: white });
   draw('CRC ' + importe(totals.total), right - 12, y - 23,
     { size: 12, font: bold, color: white, align: 'right' });
   y -= 60;
-  block('CONDICIONES DE PAGO', fields.payment);
-  block('CONDICIONES DE ENTREGA', fields.delivery);
-  block('OBSERVACIONES', fields.notes);
+  if (pago) {
+    block('MEDIO DE PAGO', pago.method);
+  } else {
+    block('CONDICIONES DE PAGO', fields.payment);
+    block('CONDICIONES DE ENTREGA', fields.delivery);
+    block('OBSERVACIONES', fields.notes);
+  }
 
   if (issuer) {
     const contact = [issuer.legalName, issuer.taxId && 'Identificación fiscal ' + issuer.taxId,
@@ -194,12 +212,12 @@ export async function createQuotePdf({ fields, items, issuer }) {
   pages.forEach((currentPage, index) => {
     page = currentPage;
     rule(44);
-    draw(brand, left, 28, { size: 9, font: bold, color: gray });
+    draw(pago ? brand + ' · Documento no fiscal' : brand, left, 28, { size: 9, font: bold, color: gray });
     draw((index + 1) + ' / ' + pages.length, right, 28, { size: 9, color: gray, align: 'right' });
   });
 
-  const slug = (fields.subject || fields.client).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  const slug = (fields.subject || fields.client || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '').slice(0, 55).replace(/-+$/, '');
-  const name = ['Cotizacion-LillyTech-Creative', slug, fields.date].filter(Boolean).join('-') + '.pdf';
+  const name = [pago ? 'Constancia-de-pago-LillyTech-Creative' : 'Cotizacion-LillyTech-Creative', slug, pago?.date || fields.date].filter(Boolean).join('-') + '.pdf';
   return new File([await document.save()], name, { type: 'application/pdf' });
 }

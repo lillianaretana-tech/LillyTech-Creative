@@ -4,7 +4,12 @@ import { browseCatalog } from './catalogo.js';
 
 const endpoint = '/rest/v1/ventas_clientes';
 const officialPortal = 'https://www.hacienda.go.cr/TRIBU-CR.html';
-const documentTypes = { tiquete: 'Tiquete electrónico', factura: 'Factura electrónica' };
+const documentTypes = {
+  interno: 'Registro interno', tiquete: 'Tiquete electrónico', factura: 'Factura electrónica'
+};
+const paymentOptions = `
+  <option value="">Seleccionar</option><option>SINPE Móvil</option><option>Efectivo</option>
+  <option>Tarjeta</option><option>Transferencia o depósito</option><option>Cheque</option><option>Otro</option>`;
 const listSize = 20;
 const maxItems = 100;
 const money = amount => '₡' + importe(amount);
@@ -13,22 +18,24 @@ const getId = record => 'eq.' + record.id;
 const formMarkup = `
   <fieldset><legend>Venta</legend><div class="ventas-grid">
     <label>Fecha de venta<input type="date" name="date" required max="9999-12-31"></label>
-    <div><label for="venta-documento">Comprobante que vas a emitir</label><select id="venta-documento" name="document">
-      <option value="tiquete">Tiquete electrónico</option><option value="factura">Factura electrónica</option>
-    </select></div>
     <div><label for="venta-condicion">Condición de venta</label><select id="venta-condicion" name="condition">
       <option>Contado</option><option>Crédito</option><option>Otra</option>
     </select></div>
     <div><label for="venta-pago">Medio de pago</label><select id="venta-pago" name="payment">
-      <option value="">Seleccionar</option><option>SINPE Móvil</option><option>Efectivo</option>
-      <option>Tarjeta</option><option>Transferencia o depósito</option><option>Cheque</option><option>Otro</option>
+      ${paymentOptions}
     </select></div>
-  </div></fieldset>
+  </div><details data-fiscal>
+    <summary>Preparación fiscal opcional</summary>
+    <label for="venta-documento">Tipo de registro</label><select id="venta-documento" name="document">
+      <option value="interno">Registro interno</option><option value="tiquete">Tiquete electrónico</option>
+      <option value="factura">Factura electrónica</option>
+    </select>
+  </details></fieldset>
   <fieldset><legend>Datos del cliente</legend><details data-client>
-    <summary>Identificación y contacto</summary>
+    <summary>Nombre y contacto</summary>
     <div class="ventas-grid">
       <label>Nombre o razón social<input name="client" maxlength="120"></label>
-      <label>Identificación<input name="taxId" maxlength="25"></label>
+      <label data-fiscal-field>Identificación<input name="taxId" maxlength="25"></label>
       <label>Correo<input name="email" type="email" maxlength="150"></label>
       <label>Teléfono<input name="phone" type="tel" maxlength="40"></label>
       <label class="ventas-ancho">Dirección<input name="address" maxlength="240"></label>
@@ -56,7 +63,7 @@ const lineMarkup = `
   <label>Precio de venta (CRC)<input data-field="unit" type="number" min="0" max="9999999.99" step="0.01" required></label>
   <label>Descuento %<input data-field="discount" type="number" min="0" max="100" step="0.01" placeholder="0"></label>
   <label>Impuesto %<input data-field="tax" type="number" min="0" max="100" step="0.01" placeholder="0"></label>
-  <label class="ventas-ancho">Código CABYS (opcional)<input data-field="cabys" inputmode="numeric" maxlength="13" pattern="[0-9]{13}"></label>
+  <label class="ventas-ancho" data-fiscal-field>Código CABYS (opcional)<input data-field="cabys" inputmode="numeric" maxlength="13" pattern="[0-9]{13}"></label>
   <div class="ventas-linea-pie ventas-ancho"><span data-source></span><button type="button">Quitar línea</button></div>`;
 
 function actionBar(...controls) {
@@ -68,11 +75,12 @@ function actionBar(...controls) {
 
 function summaryText({ fields, items }) {
   const totals = calcularTotales(items);
+  const internal = fields.document === 'interno';
   return [
     documentTypes[fields.document],
     'Fecha de venta ' + fechaVisible(fields.date),
     fields.client && 'Cliente · ' + fields.client,
-    fields.taxId && 'Identificación · ' + fields.taxId,
+    !internal && fields.taxId && 'Identificación · ' + fields.taxId,
     fields.email && 'Correo · ' + fields.email,
     fields.phone && 'Teléfono · ' + fields.phone,
     fields.address && 'Dirección · ' + fields.address,
@@ -82,11 +90,11 @@ function summaryText({ fields, items }) {
     ...items.map(item => [
       item.desc, 'Cantidad ' + item.qty, 'Precio unitario ' + money(Math.round(Number(item.unit) * 100)),
       'Descuento ' + (item.discount || '0') + ' %', 'Impuesto ' + (item.tax || '0') + ' %',
-      item.cabys && 'CABYS ' + item.cabys
+      !internal && item.cabys && 'CABYS ' + item.cabys
     ].filter(Boolean).join(' · ')),
     '',
     'Subtotal ' + money(totals.bruto), 'Descuentos ' + money(totals.descuento),
-    'Impuestos ' + money(totals.impuesto), 'Total estimado ' + money(totals.total),
+    'Impuestos ' + money(totals.impuesto), (internal ? 'Total ' : 'Total estimado ') + money(totals.total),
     fields.notes && 'Observaciones · ' + fields.notes
   ].filter(Boolean).join('\n');
 }
@@ -154,7 +162,7 @@ export function mountVentas(panel, view, request, quote) {
     const record = saved || { id: crypto.randomUUID() };
     const heading = record.cotizacion_id ? 'Preparar venta desde cotización' :
       record.revision ? 'Editar venta' : 'Venta rápida';
-    const fields = record.datos?.fields || { date: fechaLocal(), document: 'tiquete', condition: 'Contado' };
+    const fields = record.datos?.fields || { date: fechaLocal(), document: 'interno', condition: 'Contado' };
     open(heading);
     dirty = false;
     const form = el('form');
@@ -164,12 +172,21 @@ export function mountVentas(panel, view, request, quote) {
       if (fields[input.name] !== undefined) input.value = fields[input.name];
     }
     const client = form.querySelector('[data-client]');
-    const updateReceiver = () => { client.open = form.elements.document.value === 'factura'; };
-    form.elements.document.onchange = updateReceiver;
+    const documentKind = () => form.elements.document.value;
+    const showFiscalField = label => {
+      label.hidden = documentKind() === 'interno';
+      label.querySelector('input').disabled = label.hidden;
+    };
+    function updateDocument() {
+      if (documentKind() === 'factura') client.open = true;
+      for (const label of form.querySelectorAll('[data-fiscal-field]')) showFiscalField(label);
+    }
+    form.querySelector('[data-fiscal]').open = documentKind() !== 'interno';
+    form.elements.document.onchange = updateDocument;
     form.addEventListener('invalid', event => {
       if (client.contains(event.target)) client.open = true;
     }, true);
-    updateReceiver();
+    updateDocument();
     const rows = form.querySelector('[data-items]');
 
     function getItems() {
@@ -193,6 +210,7 @@ export function mountVentas(panel, view, request, quote) {
       row.className = 'cItem';
       row.innerHTML = lineMarkup;
       if (item.producto_id) row.dataset.product = item.producto_id;
+      showFiscalField(row.querySelector('[data-fiscal-field]'));
       row.querySelector('[data-source]').textContent = item.producto_id ? 'Vinculado a Inventario' : 'Línea manual';
       for (const input of row.querySelectorAll('[data-field]')) input.value = item[input.dataset.field] ?? '';
       row.querySelector('button').onclick = () => {
@@ -262,11 +280,108 @@ export function mountVentas(panel, view, request, quote) {
       } finally {
         busy = false;
         for (const input of inputs) input.disabled = false;
+        updateDocument();
       }
     };
   }
 
   function openSummary(record) {
+    if (record.datos.fields.document === 'interno') openInternalSummary(record);
+    else openFiscalSummary(record);
+  }
+
+  function openInternalSummary(record) {
+    const screen = open('Resumen de venta');
+    dirty = false;
+    const { fields, items, pago } = record.datos;
+    const total = calcularTotales(items).total;
+    const summary = el('pre', summaryText(record.datos));
+    summary.className = 'ventas-resumen';
+    content.append(summary);
+    const actions = actionBar(button('Historial de ventas', () => {
+      if (panel.requestClose()) openHistory();
+    }));
+    content.append(actions);
+
+    if (pago) {
+      tell('Pago total registrado el ' + fechaVisible(pago.date) + ' · ' + pago.method + '.');
+      actions.prepend(button('Preparar constancia de pago', async () => {
+        if (busy) return;
+        busy = true;
+        tell('Preparando constancia…');
+        try {
+          const { createPaymentPdf } = await import('./pdf.js');
+          const file = await createPaymentPdf(record.datos);
+          if (!isCurrent(screen)) return;
+          const download = button('Descargar constancia PDF', () => {
+            const url = URL.createObjectURL(file);
+            const link = el('a');
+            link.download = file.name;
+            link.href = url;
+            document.body.append(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 60000);
+          });
+          actions.firstElementChild.replaceWith(download);
+          const share = { files: [file], title: 'Constancia de pago · LillyTech Creative' };
+          if (navigator.canShare?.(share)) {
+            download.after(button('Compartir constancia', async () => {
+              try { await navigator.share(share); }
+              catch (error) {
+                if (error.name !== 'AbortError') tell('Podés descargar la constancia para adjuntarla.');
+              }
+            }));
+          }
+          tell('Constancia lista.');
+        } catch (error) {
+          if (isCurrent(screen)) tell('No se pudo preparar la constancia. ' + error.message, true);
+        } finally {
+          busy = false;
+        }
+      }));
+      return;
+    }
+
+    actions.prepend(button('Editar venta', () => {
+      if (panel.requestClose()) openEditor(record);
+    }));
+    if (!(total > 0)) return;
+    const form = el('form');
+    form.innerHTML = `
+      <fieldset><legend>Confirmar pago recibido</legend>
+        <p>Registrá el pago cuando hayas recibido el total de la venta.</p>
+        <div class="ventas-grid">
+          <label>Fecha de pago<input name="date" type="date" required></label>
+          <div><label for="venta-medio-confirmado">Medio de pago recibido</label>
+          <select id="venta-medio-confirmado" name="method" required>${paymentOptions}</select></div>
+        </div>
+        <div class="ventas-acciones"><button class="ventas-principal">Confirmar pago de ${money(total)}</button></div>
+      </fieldset>`;
+    form.elements.date.value = fechaLocal();
+    form.elements.date.max = fechaLocal();
+    form.elements.method.value = fields.payment || '';
+    form.oninput = () => { dirty = true; };
+    form.onsubmit = async event => {
+      event.preventDefault();
+      if (busy) return;
+      const payment = { date: form.elements.date.value, method: form.elements.method.value };
+      busy = true;
+      form.querySelector('fieldset').disabled = true;
+      try {
+        const result = await persist(record, { datos: { ...record.datos, pago: payment } });
+        if (isCurrent(screen)) openInternalSummary(result);
+      } catch (error) {
+        tell('No se pudo confirmar el pago. ' + error.message, true);
+      } finally {
+        busy = false;
+        form.querySelector('fieldset').disabled = false;
+      }
+    };
+    content.append(form);
+  }
+
+  function openFiscalSummary(record) {
     open('Resumen para Tico Factura');
     dirty = false;
     const instructions = el('p', 'Usá este resumen para emitir el comprobante en Tico Factura y verificá ahí los importes y códigos CABYS. Después podés anotar aquí la clave numérica.');
@@ -343,8 +458,10 @@ export function mountVentas(panel, view, request, quote) {
         const item = el('li');
         const { fields, items } = record.datos;
         item.append(el('strong', fields.client || 'Consumidor final'));
-        const info = [fechaVisible(fields.date), documentTypes[fields.document],
-          record.clave_comprobante ? 'Clave registrada' : 'Sin clave registrada', money(calcularTotales(items).total)];
+        const status = fields.document === 'interno'
+          ? record.datos.pago ? 'Pago registrado' : 'Pago pendiente'
+          : record.clave_comprobante ? 'Clave registrada' : 'Sin clave registrada';
+        const info = [fechaVisible(fields.date), documentTypes[fields.document], status, money(calcularTotales(items).total)];
         item.append(el('p', info.filter(Boolean).join(' · ')), button('Ver venta', () => openSummary(record)));
         list.append(item);
       }
@@ -375,7 +492,7 @@ export function mountVentas(panel, view, request, quote) {
         id: crypto.randomUUID(),
         cotizacion_id: quote.id,
         datos: {
-          fields: { client, email, phone, address, notes, date: fechaLocal(), document: 'factura', condition: 'Contado' },
+          fields: { client, email, phone, address, notes, date: fechaLocal(), document: 'interno', condition: 'Contado' },
           items: quote.datos.items
         }
       });
