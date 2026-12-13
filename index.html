@@ -12,4 +12,21 @@ $('auth').onsubmit=async e=>{e.preventDefault();try{session=await request('/auth
 $('logout').onclick=()=>{session=null;$('app').hidden=true;$('login').hidden=false;$('auth').reset();msg('Sesión cerrada')};
 for(const [k,[title]] of Object.entries(config)){const b=node('button',title);b.onclick=()=>{current=k;render().catch(e=>msg(e.message))};$('nav').append(b)}
 $('entry').onsubmit=async e=>{e.preventDefault();const form=e.target,table=current;const b=form.querySelector('button');b.disabled=true;try{const data=Object.fromEntries([...new FormData(form)].filter(([k,v])=>v!==''));if(table==='abonos'){const loan=loans.find(x=>x.id===data.prestamo_id);const a=await list('abonos');if(Number(data.monto)>Number(loan.monto)-a.filter(x=>x.prestamo_id===loan.id).reduce((s,x)=>s+Number(x.monto),0))throw Error('El abono supera el saldo del préstamo.')}await request('/rest/v1/'+table,'POST',data);await render();msg('Registro guardado')}catch(e){msg(e.message)}finally{b.disabled=false}};
+
+// Adaptación del flujo de conteo físico y reposición del inventario original.
+async function inventoryPanel(){
+ const records=await list('inventario'), moves=await list('movimientos_inventario');
+ const panel=node('section');panel.id='inventory-summary';panel.append(node('h2','Existencias y conteo físico'));
+ const stock=id=>moves.filter(m=>m.articulo_id===id).reduce((s,m)=>s+Number(m.cantidad),0);
+ for(const p of records){
+ const card=node('article');const qty=stock(p.id);card.append(node('strong',p.nombre),node('p','Existencia: '+qty+' '+p.unidad+' · Mínimo: '+p.minimo),node('p','Valor estimado: '+money(qty*Number(p.costo_unitario))),node('p',qty<Number(p.minimo)?'Reposición sugerida: '+(Number(p.minimo)-qty):'Existencia suficiente'));
+ const form=node('form'),input=node('input');input.type='number';input.min='0';input.step='0.001';input.required=true;input.placeholder='Conteo físico';form.append(input,node('button','Registrar ajuste'));
+ form.onsubmit=async e=>{e.preventDefault();const b=form.querySelector('button');b.disabled=true;try{const fresh=await list('movimientos_inventario');const actual=fresh.filter(m=>m.articulo_id===p.id).reduce((s,m)=>s+Number(m.cantidad),0);const delta=Math.round((Number(input.value)-actual)*1000)/1000;if(delta!==0){if(!confirm('Registrar ajuste de '+delta+' unidades?'))return;await request('/rest/v1/movimientos_inventario','POST',{articulo_id:p.id,cantidad:delta,concepto:'Ajuste por conteo físico'});}await render();msg('Conteo procesado')}catch(e){msg(e.message)}finally{b.disabled=false}};
+ card.append(form);panel.append(card);
+ }
+ if(!records.length)panel.append(node('p','Todavía no hay artículos. Registra el primero en el formulario.'));
+ const exportBtn=node('button','Exportar existencias CSV');exportBtn.onclick=()=>{const esc=v=>'"'+String(v??'').replaceAll('"','""')+'"';const rows=[['Producto','Unidad','Existencia','Mínimo','Costo unitario'],...records.map(p=>[p.nombre,p.unidad,stock(p.id),p.minimo,p.costo_unitario])];const blob=new Blob(['\uFEFF'+rows.map(r=>r.map(esc).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob),a=node('a');a.href=url;a.download='inventario-creative.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};panel.append(exportBtn);$('app').append(panel);
+}
+const originalRender=render;
+render=async function(){document.getElementById('inventory-summary')?.remove();await originalRender();if(current==='inventario')await inventoryPanel();};
 </script></body></html>
