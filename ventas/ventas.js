@@ -290,6 +290,38 @@ export function mountVentas(panel, view, request, quote) {
     else openFiscalSummary(record);
   }
 
+  function showDelivery(record, screen) {
+    const box = el('fieldset');
+    box.append(el('legend', 'Entrega'));
+    if (record.entregada_en) {
+      const date = new Intl.DateTimeFormat('es-CR', { timeZone: 'America/Costa_Rica', dateStyle: 'short' })
+        .format(new Date(record.entregada_en));
+      box.append(el('p', 'Entregada el ' + date + '.'));
+    } else {
+      const linked = record.datos.items.some(item => item.producto_id);
+      box.append(el('p', linked
+        ? 'Al confirmar, se rebajan las cantidades de los artículos vinculados al Inventario.'
+        : 'Esta venta tiene líneas manuales. La entrega se registra en el historial.'));
+      const deliver = button('Confirmar entrega', async () => {
+        if (!isCurrent(screen) || !panel.requestClose()) return;
+        busy = true;
+        deliver.disabled = true;
+        tell('Registrando entrega…');
+        try {
+          const result = await persist(record, { entregada_en: new Date().toISOString() });
+          if (isCurrent(screen)) openSummary(result);
+        } catch (error) {
+          if (isCurrent(screen)) tell('No se pudo registrar la entrega. ' + error.message, true);
+        } finally {
+          busy = false;
+          deliver.disabled = false;
+        }
+      });
+      box.append(actionBar(deliver));
+    }
+    content.append(box);
+  }
+
   function openInternalSummary(record) {
     const screen = open('Resumen de venta');
     dirty = false;
@@ -302,6 +334,7 @@ export function mountVentas(panel, view, request, quote) {
       if (panel.requestClose()) openHistory();
     }));
     content.append(actions);
+    showDelivery(record, screen);
 
     if (pago) {
       tell('Pago total registrado el ' + fechaVisible(pago.date) + ' · ' + pago.method + '.');
@@ -343,7 +376,7 @@ export function mountVentas(panel, view, request, quote) {
       return;
     }
 
-    actions.prepend(button('Editar venta', () => {
+    if (!record.entregada_en) actions.prepend(button('Editar venta', () => {
       if (panel.requestClose()) openEditor(record);
     }));
     if (!(total > 0)) return;
@@ -382,7 +415,7 @@ export function mountVentas(panel, view, request, quote) {
   }
 
   function openFiscalSummary(record) {
-    open('Resumen para Tico Factura');
+    const screen = open('Resumen para Tico Factura');
     dirty = false;
     const instructions = el('p', 'Usá este resumen para emitir el comprobante en Tico Factura y verificá ahí los importes y códigos CABYS. Después podés anotar aquí la clave numérica.');
     const summary = el('pre', summaryText(record.datos));
@@ -407,10 +440,11 @@ export function mountVentas(panel, view, request, quote) {
     const actions = actionBar(copy, official, button('Historial de ventas', () => {
       if (panel.requestClose()) openHistory();
     }));
-    if (!record.clave_comprobante) actions.append(button('Editar venta', () => {
+    if (!record.clave_comprobante && !record.entregada_en) actions.append(button('Editar venta', () => {
       if (panel.requestClose()) openEditor(record);
     }));
     content.append(instructions, summary, actions);
+    showDelivery(record, screen);
 
     const reference = el('form');
     reference.innerHTML = `
@@ -461,7 +495,8 @@ export function mountVentas(panel, view, request, quote) {
         const status = fields.document === 'interno'
           ? record.datos.pago ? 'Pago registrado' : 'Pago pendiente'
           : record.clave_comprobante ? 'Clave registrada' : 'Sin clave registrada';
-        const info = [fechaVisible(fields.date), documentTypes[fields.document], status, money(calcularTotales(items).total)];
+        const info = [fechaVisible(fields.date), documentTypes[fields.document], status,
+          record.entregada_en ? 'Entregada' : 'Entrega pendiente', money(calcularTotales(items).total)];
         item.append(el('p', info.filter(Boolean).join(' · ')), button('Ver venta', () => openSummary(record)));
         list.append(item);
       }
