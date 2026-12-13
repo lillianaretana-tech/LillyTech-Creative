@@ -31,4 +31,43 @@ const originalRender=render;
 render=async function(){document.getElementById('inventory-summary')?.remove();await originalRender();if(current==='inventario')await inventoryPanel();};
 const renderInventoryBase=render;
 render=async function(){await renderInventoryBase();if(current!=='movimientos_inventario')return;const form=$('entry'),qty=form.elements.cantidad;qty.min='0.001';qty.parentElement.firstChild.textContent='Cantidad';const label=node('label','Tipo de movimiento');const direction=node('select');direction.name='direccion';direction.required=true;direction.add(new Option('Seleccionar',''));direction.add(new Option('Entrada de material','entrada'));direction.add(new Option('Salida de material','salida'));label.append(direction);form.insertBefore(label,qty.parentElement);const concept=form.elements.concepto;const reason=node('select');reason.name='concepto';reason.required=true;concept.replaceWith(reason);function reasons(){reason.replaceChildren(new Option('Seleccionar motivo',''));const options=direction.value==='entrada'?['Compra de materiales','Devolución de producción','Ajuste de inventario','Otro ingreso']:direction.value==='salida'?['Consumo en producción','Venta','Devolución a proveedor','Producto dañado','Ajuste de inventario','Otro egreso']:[];for(const x of options)reason.add(new Option(x,x));}direction.onchange=reasons;reasons();};
-const compactRender=render;render=async function(){await compactRender();const form=$('entry'),records=$('records');document.getElementById('inventory-register-toggle')?.remove();form.hidden=false;records.hidden=false;if(current!=='inventario')return;form.hidden=true;records.hidden=true;const toggle=node('button','＋ Nuevo artículo');toggle.id='inventory-register-toggle';toggle.onclick=()=>{form.hidden=!form.hidden;toggle.textContent=form.hidden?'＋ Nuevo artículo':'Cerrar registro'};form.before(toggle);const panel=$('inventory-summary');if(!panel)return;panel.querySelector('h2').textContent='Existencias';for(const card of panel.querySelectorAll('article')){const count=card.querySelector('form');if(count){const d=node('details');d.append(node('summary','Conteo físico y ajuste'));count.before(d);d.append(count);}}const search=node('input');search.placeholder='Buscar artículo';search.setAttribute('aria-label','Buscar artículo');panel.querySelector('h2').after(search);search.oninput=()=>{for(const card of panel.querySelectorAll('article'))card.hidden=!card.querySelector('strong').textContent.toLocaleLowerCase().includes(search.value.toLocaleLowerCase())};};</script></body></html>
+const compactRender=render;render=async function(){await compactRender();const form=$('entry'),records=$('records');document.getElementById('inventory-register-toggle')?.remove();form.hidden=false;records.hidden=false;if(current!=='inventario')return;form.hidden=true;records.hidden=true;const toggle=node('button','＋ Nuevo artículo');toggle.id='inventory-register-toggle';toggle.onclick=()=>{form.hidden=!form.hidden;toggle.textContent=form.hidden?'＋ Nuevo artículo':'Cerrar registro'};form.before(toggle);const panel=$('inventory-summary');if(!panel)return;panel.querySelector('h2').textContent='Existencias';for(const card of panel.querySelectorAll('article')){const count=card.querySelector('form');if(count){const d=node('details');d.append(node('summary','Conteo físico y ajuste'));count.before(d);d.append(count);}}const search=node('input');search.placeholder='Buscar artículo';search.setAttribute('aria-label','Buscar artículo');panel.querySelector('h2').after(search);search.oninput=()=>{for(const card of panel.querySelectorAll('article'))card.hidden=!card.querySelector('strong').textContent.toLocaleLowerCase().includes(search.value.toLocaleLowerCase())};};
+const baseRender=render;
+const modules={
+ 'Inventario':[['Catálogo de artículos','inventario','catalog'],['Existencias','inventario','stock'],['Registrar movimiento','movimientos_inventario','form'],['Historial de movimientos','movimientos_inventario','history'],['Conteo físico','inventario','count'],['Reportes Excel','inventario','report']],
+ 'Compras y proveedores':[['Proveedores','proveedores'],['Cotizaciones de proveedores','cotizaciones'],['Compras','compras']],
+ 'Finanzas':[['Préstamos','prestamos'],['Cuotas','cuotas'],['Abonos','abonos'],['Ingresos y egresos','movimientos_financieros'],['Resumen de inversión','prestamos','dashboard']],
+ 'Activos':[['Maquinaria y activos','activos']]
+};
+let selectedModule='',selectedView=null;
+const navigation=node('section');navigation.id='module-navigation';$('nav').after(navigation);
+const detail=$('entry').closest('section'), dashboard=$('capital').closest('.grid'), dashboardTitle=dashboard.previousElementSibling;
+$('nav').hidden=true;
+function showMenu(){
+ selectedView=null;detail.hidden=true;dashboard.hidden=true;dashboardTitle.hidden=true;
+ document.getElementById('inventory-summary')?.remove();
+ navigation.replaceChildren(node('h2',selectedModule||'Menú principal'));
+ if(selectedModule){const b=node('button','← Menú principal');b.onclick=()=>{selectedModule='';showMenu()};navigation.append(b);}
+ const choices=selectedModule?modules[selectedModule]:Object.keys(modules).map(x=>[x]);
+ for(const choice of choices){const b=node('button',choice[0]);b.style.cssText='display:block;width:100%;margin:8px 0;text-align:left';b.onclick=()=>{if(!selectedModule){selectedModule=choice[0];showMenu()}else{selectedView=choice;current=choice[1];render().catch(e=>msg(e.message))}};navigation.append(b)}
+}
+render=async function(){
+ if(!selectedView){showMenu();return}
+ await baseRender();
+ const mode=selectedView[2]||'default';
+ navigation.replaceChildren();const back=node('button','← '+selectedModule);back.onclick=showMenu;navigation.append(back);
+ detail.hidden=false;dashboard.hidden=mode!=='dashboard';dashboardTitle.hidden=mode!=='dashboard';
+ const panel=document.getElementById('inventory-summary');
+ if(current==='inventario'){
+ detail.hidden=mode!=='catalog';
+ if(mode==='catalog'){$('records').hidden=false;}
+ if(panel){panel.hidden=mode==='catalog';panel.querySelector('h2').textContent=selectedView[0];
+ for(const card of panel.querySelectorAll('article')){card.hidden=mode==='report';const d=card.querySelector('details');if(d){d.hidden=mode!=='count';d.open=mode==='count'}}
+ for(const b of panel.querySelectorAll('button'))if(b.textContent.includes('Exportar Excel'))b.hidden=mode!=='report';
+ const search=panel.querySelector('input');if(search)search.hidden=mode==='report';
+ }
+ }else if(current==='movimientos_inventario'){$('entry').hidden=mode==='history';$('records').hidden=mode!=='history';}
+ else if(mode==='dashboard'){detail.hidden=true;}
+};
+showMenu();
+</script></body></html>
