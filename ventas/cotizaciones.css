@@ -52,3 +52,14 @@
   #ventas-panel .ventas-grid {grid-template-columns:minmax(0,1fr)}
   #ventas-panel .cItem {grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+#ventas-panel .ventas-resumen {
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  background:#fffdf8;
+  padding:16px;
+  border:1px solid #bdccc7;
+  border-radius:10px;
+  font:inherit;
+}
+#ventas-panel .ventas-acciones a {color:#0c6057;padding:10px 4px}
+#ventas-panel details[data-client] .ventas-grid {padding-top:6px}

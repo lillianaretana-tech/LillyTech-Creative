@@ -35,7 +35,7 @@ const compactRender=render;render=async function(){await compactRender();const f
 const baseRender=render;
 const modules={
  'Inventario':[['Catálogo de artículos','inventario','catalog'],['Existencias','inventario','stock'],['Registrar movimiento','movimientos_inventario','form'],['Historial de movimientos','movimientos_inventario','history'],['Conteo físico','inventario','count'],['Reportes Excel','inventario','report']],
- 'Ventas y clientes':[['Nueva cotización','ventas-nueva'],['Historial de cotizaciones','ventas-historial'],['Datos comerciales del PDF','ventas-perfil']],
+ 'Ventas y clientes':[['Nueva cotización','ventas-nueva'],['Historial de cotizaciones','ventas-historial'],['Venta rápida','ventas-venta-rapida'],['Historial de ventas','ventas-venta-historial'],['Datos comerciales del PDF','ventas-perfil']],
  'Compras y proveedores':[['Pedidos','pedidos'],['Proveedores','proveedores'],['Cotizaciones de proveedores','cotizaciones'],['Compras realizadas','compras']],
  'Finanzas':[['Préstamos','prestamos'],['Cuotas','cuotas'],['Abonos','abonos'],['Ingresos y egresos','movimientos_financieros'],['Resumen de inversión','prestamos','dashboard']],
  'Activos':[['Maquinaria y activos','activos']]
@@ -44,9 +44,10 @@ let selectedModule='',selectedView=null;
 const navigation=node('section');navigation.id='module-navigation';$('nav').after(navigation);
 const detail=$('entry').closest('section'), dashboard=$('capital').closest('.grid'), dashboardTitle=dashboard.previousElementSibling;
 $('nav').hidden=true;
-async function openVentas(choice){
+async function openVentas(choice,quote){
  const owner=session?.user?.id;
  if(!owner)return;
+ $('ventas-panel')?.remove();
  const panel=node('section');
  panel.id='ventas-panel';
  navigation.replaceChildren();
@@ -57,13 +58,18 @@ async function openVentas(choice){
  navigation.after(panel);
  panel.textContent='Cargando…';
  try {
-  const { mountCotizaciones }=await import('./ventas/cotizaciones.js');
-  if(!panel.isConnected||session?.user?.id!==owner)return;
   const authorizedRequest=(...args)=>{
    if(session?.user?.id!==owner)throw Error('Iniciá sesión para continuar.');
    return request(...args);
   };
-  mountCotizaciones(panel,choice[1],authorizedRequest);
+  if(choice[1].startsWith('ventas-venta-')){
+   const { mountVentas }=await import('./ventas/ventas.js');
+   if(panel.isConnected&&session?.user?.id===owner)mountVentas(panel,choice[1],authorizedRequest,quote);
+  }else{
+   const { mountCotizaciones }=await import('./ventas/cotizaciones.js');
+   if(panel.isConnected&&session?.user?.id===owner)mountCotizaciones(panel,choice[1],authorizedRequest,
+    source=>openVentas(['Preparar venta','ventas-venta-rapida'],source));
+  }
  }catch(e){panel.textContent='No se pudo abrir Ventas. '+e.message}
 }
 function showMenu(){

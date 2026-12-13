@@ -1,5 +1,8 @@
 import { calcularLinea, calcularTotales, importe, fechaLocal, fechaVisible } from './importes.js';
 
+import { el, button, params } from './controles.js';
+import { browseCatalog } from './catalogo.js';
+
 const quotes = '/rest/v1/cotizaciones_clientes';
 const profile = '/rest/v1/perfil_cotizaciones';
 const size = 20;
@@ -59,17 +62,6 @@ const profileMarkup = `
   </div>
   <div class="ventas-acciones"><button class="ventas-principal">Guardar datos comerciales</button></div>`;
 
-function el(tag, text) {
-  const result = document.createElement(tag);
-  if (text) result.textContent = text;
-  return result;
-}
-function button(text, action) {
-  const result = el('button', text);
-  result.type = 'button';
-  result.onclick = action;
-  return result;
-}
 function snapshot(form) {
   return Object.fromEntries([...new FormData(form)].map(([key, value]) => [key, value.trim()]));
 }
@@ -89,11 +81,10 @@ function readLine(row) {
 }
 const emptyLine = item => !item.desc && !item.unit && !item.discount && !item.tax &&
   !item.producto_id && ['', '1'].includes(item.qty);
-const params = values => '?' + new URLSearchParams(values);
 const money = cents => '₡' + importe(cents);
 const rowFilter = id => ({ id: 'eq.' + id });
 
-export function mountCotizaciones(panel, view, request) {
+export function mountCotizaciones(panel, view, request, prepareSale) {
   const title = el('h2');
   title.tabIndex = -1;
   const content = el('div');
@@ -205,7 +196,7 @@ export function mountCotizaciones(panel, view, request) {
       form.hidden = true;
       tell();
       title.textContent = 'Catálogo de Creative';
-      browseCatalog(product => {
+      browseCatalog({ content, request, tell, close: product => {
         form.hidden = false;
         title.textContent = label;
         title.focus();
@@ -214,7 +205,7 @@ export function mountCotizaciones(panel, view, request) {
           blank?.remove();
           addItem({ desc: product.nombre, qty: '1', producto_id: product.id }, true);
         }
-      });
+      } });
     };
 
     form.onsubmit = async event => {
@@ -263,61 +254,6 @@ export function mountCotizaciones(panel, view, request) {
     };
   }
 
-  function browseCatalog(close) {
-    const catalog = el('div');
-    catalog.dataset.vista = 'catalogo';
-    const search = el('form');
-    search.innerHTML = '<label>Buscar por nombre<input name="query" type="search" maxlength="120"></label>';
-    const buttons = el('div');
-    buttons.className = 'ventas-acciones';
-    const results = el('ul');
-    results.className = 'ventas-lista';
-    const pager = el('div');
-    pager.className = 'ventas-acciones';
-    buttons.append(el('button', 'Buscar'), button('Volver a la cotización', () => dismiss()));
-    search.append(buttons);
-    catalog.append(search, results, pager);
-    content.append(catalog);
-    search.elements.query.focus();
-    let catalogSerial = 0;
-    function dismiss(product) {
-      catalog.remove();
-      tell();
-      close(product);
-    }
-    async function load(offset = 0) {
-      const current = ++catalogSerial;
-      const query = search.elements.query.value.trim();
-      const filter = { select: 'id,nombre,unidad', order: 'nombre.asc,id.asc',
-        limit: String(size + 1), offset: String(offset) };
-      // PostgREST accepts * as the ILIKE wildcard. Escape user-supplied wildcard characters.
-      if (query) filter.nombre = 'ilike.*' + query.replace(/[\\%_*]/g, '\\$&') + '*';
-      tell('Buscando artículos…');
-      results.replaceChildren();
-      pager.replaceChildren();
-      try {
-        const entries = await request('/rest/v1/inventario' + params(filter));
-        if (!catalog.isConnected || current !== catalogSerial) return;
-        tell(entries.length ? '' : 'No se encontraron artículos. Podés agregar una línea manual.');
-        for (const product of entries.slice(0, size)) {
-          const li = el('li');
-          li.append(button(product.unidad ? product.nombre + ' · ' + product.unidad : product.nombre,
-            () => dismiss(product)));
-          results.append(li);
-        }
-        if (offset) pager.append(button('Anterior', () => load(offset - size)));
-        if (entries.length > size) pager.append(button('Siguiente', () => load(offset + size)));
-      } catch (error) {
-        if (catalog.isConnected && current === catalogSerial) tell('No se pudo cargar el catálogo. ' + error.message, true);
-      }
-    }
-    search.onsubmit = event => {
-      event.preventDefault();
-      load();
-    };
-    load();
-  }
-
   async function openHistory(offset = 0) {
     const current = open('Historial de cotizaciones');
     dirty = false;
@@ -342,8 +278,9 @@ export function mountCotizaciones(panel, view, request) {
         const actions = el('div');
         actions.className = 'ventas-acciones';
         actions.append(button('Editar', () => openEditor(entry)), button('Duplicar', () => openEditor(entry, true)));
-        if (entry.estado === 'lista') actions.append(button('Ver opciones de PDF',
-          () => openPdf(entry, () => openHistory(offset))));
+        if (entry.estado === 'lista') actions.append(
+          button('Ver opciones de PDF', () => openPdf(entry, () => openHistory(offset))),
+          button('Preparar venta', () => prepareSale(entry)));
         li.append(actions);
         list.append(li);
       }
