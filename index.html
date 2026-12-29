@@ -186,7 +186,7 @@ render=async function(){
 };
 window.creativeInventoryUser=()=>access?.nombre||'Creative';
 window.closeCreativeInventory=()=>{document.getElementById('creative-inventory-frame')?.remove();navigation.hidden=false;$('logout').hidden=false;document.body.classList.remove('inventory-open');selectedModule='';showMenu()};
-function openCreativeInventory(page='inventario-v2.html?v=3'){if(page.startsWith('pedidos')?access?.perfil!=='admin':!canManageInventory())return;++renderVersion;selectedView=null;msg('');document.body.classList.add('inventory-open');navigation.hidden=true;detail.hidden=true;dashboard.hidden=true;dashboardTitle.hidden=true;$('logout').hidden=true;const f=node('iframe');f.id='creative-inventory-frame';f.src=page;f.style.cssText='display:block;width:100%;height:100dvh;border:0;border-radius:0';navigation.after(f)}
+function openCreativeInventory(page='inventario-v2.html?v=4'){if(page.startsWith('pedidos')?access?.perfil!=='admin':!canManageInventory())return;++renderVersion;selectedView=null;msg('');document.body.classList.add('inventory-open');navigation.hidden=true;detail.hidden=true;dashboard.hidden=true;dashboardTitle.hidden=true;$('logout').hidden=true;const f=node('iframe');f.id='creative-inventory-frame';f.src=page;f.style.cssText='display:block;width:100%;height:100dvh;border:0;border-radius:0';navigation.after(f)}
 window.creativeInventory=async(method,t,q='',data)=>{
 if(!session?.access_token)throw Error('Sesión requerida');
 const rows=Array.isArray(data)?data:[data];
