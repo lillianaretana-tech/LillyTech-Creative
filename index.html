@@ -62,7 +62,8 @@ const modules={
  'Ventas y clientes':[['Nueva cotización','ventas-nueva'],['Historial de cotizaciones','ventas-historial'],['Venta rápida','ventas-venta-rapida'],['Historial de ventas','ventas-venta-historial'],['Datos comerciales del PDF','ventas-perfil']],
  'Compras y proveedores':[['Pedidos','pedidos'],['Proveedores','proveedores'],['Cotizaciones de proveedores','cotizaciones'],['Compras realizadas','compras']],
  'Finanzas':[['Préstamos','prestamos'],['Cuotas','cuotas'],['Abonos','abonos'],['Ingresos y egresos','movimientos_financieros'],['Resumen de inversión','prestamos','dashboard']],
- 'Activos':[['Maquinaria y activos','activos']]
+ 'Activos':[['Maquinaria y activos','activos']],
+ 'Radar de sublimación':[['Abrir radar creativo','radar-sublimacion']]
 };
 let selectedModule='',selectedView=null,renderVersion=0;
 const navigation=node('section');navigation.id='module-navigation';$('nav').after(navigation);
@@ -125,6 +126,27 @@ async function openTeamScreen(kind){
   else await mountStock(panel,authorizedRequest);
  }catch(e){if(panel.isConnected)panel.textContent=e.message}
 }
+async function openRadar(){
+ const actor=session?.user?.id;
+ if(!actor||!canUseSales())return;
+ ++renderVersion; selectedView=null; msg('');
+ $('ventas-panel')?.remove();
+ const panel=node('section');panel.id='ventas-panel';
+ navigation.replaceChildren();
+ const back=node('button','← Menú principal');
+ back.onclick=()=>{selectedModule='';showMenu()};
+ navigation.append(back);navigation.after(panel);
+ panel.textContent='Cargando radar…';
+ try{
+  const {mountRadar}=await import('./radar/radar.js?v=1');
+  if(!panel.isConnected||session?.user?.id!==actor||!canUseSales())return;
+  const authorizedRequest=(...args)=>{
+   if(session?.user?.id!==actor||!canUseSales())throw Error('Sesión o permiso requerido.');
+   return request(...args);
+  };
+  mountRadar(panel,authorizedRequest);
+ }catch(e){if(panel.isConnected)panel.textContent='No se pudo abrir el radar. '+e.message}
+}
 function showMenu(){
  ++renderVersion;
  msg('');
@@ -134,7 +156,7 @@ function showMenu(){
  navigation.replaceChildren(node('h2',selectedModule||'Menú principal'));
  if(selectedModule){const b=node('button','← Menú principal');b.onclick=()=>{selectedModule='';showMenu()};navigation.append(b);}
  const available=access?.perfil==='admin' ? [...Object.keys(modules),'Personal y acceso']
-  : canUseSales() ? ['Inventario','Ventas y clientes'] : access ? ['Inventario'] : [];
+  : canUseSales() ? ['Inventario','Ventas y clientes','Radar de sublimación'] : access ? ['Inventario'] : [];
  const choices=selectedModule
   ? modules[selectedModule].filter(choice=>access?.perfil==='admin'||choice[1]!=='ventas-perfil')
   : available.map(label=>[label]);
@@ -149,6 +171,7 @@ function showMenu(){
      return;
     }
     if(choice[0]==='Personal y acceso'){openTeamScreen('team');return}
+    if(choice[0]==='Radar de sublimación'){openRadar();return}
     selectedModule=choice[0];showMenu();
    }else{
     if(choice[1]==='pedidos'){openCreativeInventory('pedidos-v2.html?v=5');return}
