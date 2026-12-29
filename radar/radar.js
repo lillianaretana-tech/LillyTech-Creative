@@ -358,7 +358,8 @@ export function mountRadar(root,request) {
  const status=el('p','','rd-status');status.setAttribute('role','status');
  function say(t){if(root.isConnected)status.textContent=t}
  async function copy(txt){try{await navigator.clipboard.writeText(txt);say('Copiado.')}catch{let a=area(txt);root.append(a);a.select();try{document.execCommand('copy');say('Copiado.')}catch{say('Seleccioná el texto y copialo manualmente.');return}a.remove()}}
- let tab='Calendario',rows=[],loaded=false,loading=false,filterN='Todos',filterP='Todos',query='',researchQuery='',editing=null,seed=null,selectedIdea=null,photo=null,photoName='',photoVersion=0;
+ let tab='Radar de tendencias',rows=[],loaded=false,loading=false,filterN='Todos',filterP='Todos',query='',researchQuery='',editing=null,seed=null,selectedIdea=null,photo=null,photoName='',photoVersion=0;
+ let aiConfigured,aiChecking=false,aiBusy=false,aiAnswer=null,aiError='',researchRegion='Costa Rica';
  let studio={nicho:'Parejas',producto:'Taza',titulo:'Mi persona favorita',sub:'Una historia que nos une',style:'Romántico',width:200,height:90,c1:'#772e49',c2:'#f9dccb',c3:'#ce8966'};
  root.classList.add('creative-radar');root.replaceChildren();
  const css=el('style');css.textContent=`.creative-radar{padding:0!important;background:transparent!important;color:#123c46}.creative-radar *{box-sizing:border-box}.creative-radar .rd-hero{background:linear-gradient(120deg,#123c46,#225d60);color:#fff;border-radius:18px;padding:24px;margin-bottom:16px}.creative-radar .rd-hero h2{margin:2px 0 8px;font-size:clamp(25px,5vw,38px);line-height:1.12;color:white}.creative-radar .rd-hero p{margin:0;color:#d5ece8}.creative-radar .rd-kicker{color:#a2ddd1;font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:700}.creative-radar .rd-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}.creative-radar button{padding:10px 14px;border:1px solid #779b93;border-radius:9px;background:#27a99d;color:#123c46;font-size:14px;line-height:1.25}.creative-radar button[aria-pressed=true],.creative-radar button.rd-primary{background:#123c46;color:white;border-color:#123c46}.creative-radar button.rd-light{background:#f1e9dc}.creative-radar button:disabled{opacity:.5;cursor:wait}.creative-radar .rd-status{font-size:13px;color:#123c46;min-height:1.3em;margin:8px 0}.creative-radar .rd-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:12px}.creative-radar .rd-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px;align-items:start}.creative-radar .rd-card{background:#e7dfd1;border:1px solid #aaa99b;border-radius:14px;padding:16px;min-width:0;overflow-wrap:anywhere}.creative-radar .rd-card h3{font-size:18px;margin:4px 0 8px;line-height:1.25}.creative-radar .rd-card p{font-size:14px;margin:8px 0;line-height:1.45}.creative-radar .rd-meta{font-size:12px;color:#426563;line-height:1.4}.creative-radar .rd-pill{display:inline-block;background:#c6e2d7;padding:4px 8px;border-radius:99px;font-size:12px;font-weight:700;color:#144740}.creative-radar .rd-alert{background:#ffdec9;color:#783c27}.creative-radar .rd-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px;align-items:center}.creative-radar .rd-link{color:#145a59;text-decoration:underline;font-size:14px;display:inline-block;padding:6px 3px}.creative-radar .rd-field{display:block;font-size:13px;font-weight:650;margin-bottom:8px}.creative-radar input,.creative-radar select,.creative-radar textarea{font:inherit;font-size:16px;background:#f5edde;color:#123c46;border:1px solid #9daaa1;border-radius:8px;width:100%;padding:10px;margin:5px 0;max-width:100%}.creative-radar textarea{resize:vertical;min-height:75px}.creative-radar input[type=color]{height:42px;padding:4px}.creative-radar input[type=checkbox]{width:auto;margin:0 8px 0 0}.creative-radar .rd-stat{font-size:28px;font-weight:750;color:#123c46;margin:0}.creative-radar .rd-inline{display:flex;justify-content:space-between;gap:8px;align-items:start;flex-wrap:wrap}.creative-radar canvas{display:block;width:100%;height:auto;background:#f3e9dc;border:1px solid #b2aaa0;border-radius:10px}.creative-radar h2{line-height:1.2}.creative-radar .rd-swatch{height:10px;margin:8px 0;border-radius:5px;background:linear-gradient(90deg,#1c5755,#da9c86,#f7e8cf)}.creative-radar .rd-section{margin:20px 0 10px}.creative-radar .rd-empty{padding:16px;border:1px dashed #829890;border-radius:10px}.creative-radar .rd-note{font-size:13px;color:#355c5d;line-height:1.45}.creative-radar .rd-form{margin-bottom:14px}.creative-radar .rd-img-file{background:transparent}.creative-radar .rd-hero small{color:#b9e1d9}@media(max-width:500px){.creative-radar .rd-card{padding:12px}.creative-radar .rd-hero{padding:18px}.creative-radar .rd-tabs button{flex:1 1 42%}}`;
@@ -374,7 +375,7 @@ export function mountRadar(root,request) {
  function setDims(p){const dims={'Taza':[200,90],'Corazón':[100,100],'Retablo':[150,100],'Camiseta':[210,297],'Bolso':[210,210],'Botella':[180,130],'Cartuchera':[180,80],'Llavero':[50,50],'Almohadón':[300,300]};[studio.width,studio.height]=dims[p]||[150,100]}
  function render(){
   if(!root.isConnected)return;
-  tabs.replaceChildren(...['Calendario','Radar de tendencias','Inspiración','Diseño y mockup','Marketing','Mis pruebas'].map(t=>{let b=button(t,()=>go(t));b.setAttribute('aria-pressed',String(t===tab));return b}));
+  tabs.replaceChildren(...['Radar de tendencias','Calendario','Inspiración','Diseño y mockup','Marketing','Mis pruebas'].map(t=>{let b=button(t,()=>go(t));b.setAttribute('aria-pressed',String(t===tab));return b}));
   body.replaceChildren();
   ({'Calendario':calendar,'Radar de tendencias':radar,'Inspiración':inspiration,'Diseño y mockup':design,'Marketing':marketing,'Mis pruebas':trials}[tab])();
  }
@@ -385,7 +386,7 @@ export function mountRadar(root,request) {
    let diff=days(x[0],now),active=diff>=0&&diff<=x[2],start=new Date(Date.parse(x[0]+'T12:00:00Z')-x[2]*864e5).toISOString().slice(0,10);
    const c=card(x[1],el('div',dateLabel(x[0]),'rd-meta'),el('span',diff<0?'Finalizada':active?'Preparar ahora':'En '+diff+' días','rd-pill'+(active?' rd-alert':'')),el('p',x[3]),el('p','Productos sugeridos: '+x[5]),el('p',x[6]),el('p','Inicio sugerido: '+dateLabel(start),'rd-meta'));
    const actions=div('rd-actions',button('Ver ideas',()=>{filterN=x[4];filterP='Todos';query='';go('Inspiración')}),button('Investigar mercado',()=>{researchQuery=x[1]+' regalos personalizados';go('Radar de tendencias')}));
-   if(x[7])actions.append(anchor('Fuente oficial',x[7]));c.append(actions);grid.append(c)
+   if(x[7])actions.append(anchor('Fuente oficial',x[7]),anchor('Buscar fuente oficial',searchUrl('MEP Costa Rica calendario escolar 2027')));c.append(actions);grid.append(c)
   }
   heading('Colecciones permanentes','Cumpleaños, aniversarios, mascotas, empresas y cultura geek se pueden probar durante todo el año.');
   body.append(div('rd-grid',...niches.map(n=>card(n,button('Explorar',()=>{filterN=n;filterP='Todos';query='';go('Inspiración')})))));
@@ -393,15 +394,81 @@ export function mountRadar(root,request) {
   const sample=div('rd-card');D.samples.forEach(s=>sample.append(div('rd-inline',el('p',s[0]),el('strong',s[1]+' unidades'))));sample.append(button('Copiar lista (17 artículos)',()=>copy(D.samples.map(s=>s[1]+' × '+s[0]).join('\n'))));body.append(sample);
  }
  function radar(){
-  heading('Investigar con fuentes reales','Buscá señales actuales en Costa Rica y compará oferta, búsquedas, consultas y pedidos. Google Trends mide interés relativo: no es volumen de ventas.');
-  const form=div('rd-card'),q=input(researchQuery||'regalos personalizados','text','Ej.: tazas personalizadas San Valentín');const region=select(['Costa Rica','Internacional'],'Costa Rica');
-  form.append(field('Tema a investigar',q),field('Mercado',region));const actions=div('rd-actions');form.append(actions);
-  function links(){let word=q.value.trim()||'regalos personalizados';researchQuery=word;actions.replaceChildren(anchor('Google Trends ↗',region.value==='Costa Rica'?trends(word):'https://trends.google.com/trends/explore?date=today%2012-m&q='+encodeURIComponent(word)),anchor('Ofertas y competencia ↗',region.value==='Costa Rica'?searchUrl(word+' Costa Rica'):'https://www.google.com/search?q='+encodeURIComponent(word)),anchor('Ideas visuales ↗',imageSearch(word+' diseño sublimación')),anchor('Pinterest ↗','https://www.pinterest.com/search/pins/?q='+encodeURIComponent(word+' sublimación')),button('Registrar un hallazgo',()=>saveIdea({idea:word,nicho:'Familia',producto:'Taza',temporada:'Todo el año',evidencia:'Hipótesis'}),'rd-primary'))}
-  q.oninput=region.onchange=links;links();body.append(form);
-  heading('Punto de partida investigado · 29 dic 2026','Fuentes consultadas para comenzar. Son ejemplos de productos ofrecidos, no un ranking de popularidad o ventas.');
+  heading('Investigación con IA','Consulta tendencias, productos, precios, temporadas o marketing. La IA buscará fuentes actuales cuando actives la conexión directa.');
+  const form=div('rd-card'),q=area(researchQuery||'','Ej.: ¿Qué productos sublimados conviene preparar para San Valentín en Costa Rica?'),region=select(['Costa Rica','Internacional'],researchRegion);q.rows=4;q.maxLength=2000;
+  const quick=div('rd-actions');
+  for(const [caption,prompt] of [
+   ['Qué vender este mes','¿Qué productos sublimados tienen potencial comercial este mes y el próximo? Sugiere cinco muestras económicas.'],
+   ['San Valentín','Investiga regalos personalizados para San Valentín. Sugiere diseños originales, productos, precios observados y maneras de validar.'],
+   ['Regreso a clases','Investiga productos personalizados para el regreso a clases y sugiere cinco diseños y precios observados.'],
+   ['Manga y cultura geek','Investiga tendencias de cultura geek y manga para regalos sublimados con personajes e ilustraciones originales, sin copiar franquicias.'],
+   ['Competencia y precios','Investiga la oferta y precios publicados por negocios de sublimación. Identifica oportunidades para un taller nuevo.'],
+   ['Marketing','Investiga cómo promocionar un taller de sublimación y sugiere ideas de campañas y contenido para redes.']
+  ])quick.append(button(caption,()=>{q.value=prompt;sync();q.oninput?.();q.focus();},'rd-light'));
+  const connection=el('p','Verificando conexión…','rd-note');connection.setAttribute('role','status');
+  const answerBox=div('rd-card');answerBox.hidden=!aiAnswer&&!aiBusy&&!aiError;
+  const openChat=anchor('Abrir ChatGPT ↗','https://chatgpt.com/');
+  const promptText=()=>('Actúa como asistente de investigación de LillyTech Creative, un taller de sublimación. Investiga en Internet con fuentes verificables y actuales. Fecha: '+cr()+'. Mercado: '+region.value+'. Distingue oferta publicada e interés de demanda o ventas confirmadas. No inventes datos ni precios. Sugiere opciones originales, pasos pequeños de validación y acciones prácticas. Consulta: '+(q.value.trim()||'¿Qué productos personalizados conviene probar este mes?'));
+  function sync(){researchQuery=q.value;researchRegion=region.value;openChat.href='https://chatgpt.com/?q='+encodeURIComponent(promptText());}
+  q.oninput=region.onchange=sync;sync();
+  const investigate=button('Investigar con IA',run,'rd-primary');investigate.disabled=!aiConfigured||aiBusy;
+  const check=button('Verificar conexión',checkConnection,'rd-light');
+  function updateConnection(){
+    connection.textContent=aiConfigured===true?'Conexión configurada · Hasta 10 consultas directas por día del taller. La API puede generar cargos.':aiConfigured===false?'IA directa pendiente de activación. Usa Abrir ChatGPT o copia la consulta mientras tanto.':'No se ha confirmado la conexión directa. Usa ChatGPT o verifica la conexión.';
+    investigate.disabled=!aiConfigured||aiBusy;
+    check.disabled=aiChecking||aiBusy;investigate.textContent=aiBusy?'Investigando…':'Investigar con IA';
+  }
+  async function checkConnection(){
+    if(aiChecking)return;aiChecking=true;check.disabled=true;connection.textContent='Verificando conexión…';
+    try{const s=await request('/functions/v1/creative-radar-ai','POST',{action:'status'});aiConfigured=s?.configured===true;}
+    catch{aiConfigured=null;}
+    finally{aiChecking=false;if(root.isConnected&&tab==='Radar de tendencias')render();}
+  }
+  function renderAnswer(){
+    answerBox.replaceChildren();answerBox.hidden=!aiAnswer&&!aiBusy&&!aiError;
+    if(aiBusy){answerBox.append(el('h3','Investigando en Internet…'),el('p','La consulta puede tardar hasta un minuto o más. No hace falta abrir otros sitios.'));return;}
+    if(aiError){answerBox.append(el('h3','No se pudo completar la consulta'),el('p',aiError),el('p','Puedes copiar la consulta o abrir ChatGPT para continuar.','rd-note'));return;}
+    if(!aiAnswer)return;
+    const {result,question,market}=aiAnswer;
+    answerBox.append(el('h3','Resultado de la investigación'),el('p',question,'rd-meta'),el('p',market+' · '+cr()+' · '+result.remaining+' consultas directas restantes hoy','rd-meta'));
+    const sources=new Map();
+    for(const part of result.parts||[]){
+      const p=el('div',undefined,'rd-ai-answer');p.style.whiteSpace='pre-wrap';
+      const str=String(part.text||'');let at=0;
+      const citations=(part.citations||[]).slice().sort((a,b)=>a.start_index-b.start_index);
+      for(const a of citations){const url=safeUrl(a.url);if(!url)continue;if(!sources.has(url))sources.set(url,{num:sources.size+1,title:a.title||url,url});
+       const source=sources.get(url);
+       const start=Math.max(at,Math.min(str.length,a.start_index)),end=Math.max(start,Math.min(str.length,a.end_index));
+       if(start>at)p.append(document.createTextNode(str.slice(at,start)));
+       if(end>at){p.append(anchor(' ['+source.num+'] ',url));at=end;}else p.append(anchor(' ['+source.num+'] ',url));
+      }
+      p.append(document.createTextNode(str.slice(at)));answerBox.append(p);
+    }
+    if(!result.searched||!sources.size)answerBox.append(el('p','No se devolvieron suficientes citas verificables. Trata las recomendaciones como hipótesis.','rd-note'));
+    if(result.partial)answerBox.append(el('p','Respuesta parcial por límite de tiempo o extensión.','rd-note'));
+    const refs=[...sources.values()];if(refs.length){answerBox.append(el('h3','Fuentes citadas'));for(const s of refs)answerBox.append(div('rd-source',anchor(s.num+'. '+s.title,s.url)));}
+    const full=()=>result.parts.map(p=>p.text).join('\n\n')+(refs.length?'\n\nFuentes:\n'+refs.map(s=>s.num+'. '+s.title+' — '+s.url).join('\n'):'');
+    answerBox.append(div('rd-actions',button('Copiar resultado',()=>copy(full())),button('Guardar como hallazgo',()=>saveIdea({idea:question.slice(0,180),nicho:'Familia',producto:'Taza',temporada:'Todo el año',evidencia:'Hipótesis',fuente:refs[0]?.url?.slice(0,1000)||'',notas:('Investigación IA · '+market+' · '+cr()+'\n'+full()).slice(0,4000)}),'rd-primary')));
+  }
+  async function run(){
+    sync();const question=q.value.trim();if(question.length<3){say('Escribe la pregunta que deseas investigar.');q.focus();return;}
+    if(!aiConfigured||aiBusy)return;
+    const market=region.value;aiBusy=true;aiError='';aiAnswer=null;updateConnection();renderAnswer();
+    try{const result=await request('/functions/v1/creative-radar-ai','POST',{action:'research',question,region:market});if(!Array.isArray(result?.parts))throw Error('Respuesta de IA inválida.');aiAnswer={result,question,market};}
+    catch(e){aiError=e.message||'Error de conexión.';}
+    finally{aiBusy=false;if(root.isConnected&&tab==='Radar de tendencias')render();}
+  }
+  form.append(field('¿Qué quieres investigar?',q),field('Mercado',region),el('p','Consultas rápidas','rd-meta'),quick,connection,div('rd-actions',investigate,check,openChat,button('Copiar consulta',()=>copy(promptText()),'rd-light')),el('p','Abrir ChatGPT utiliza tu sesión habitual en una pestaña aparte; si no aparece la pregunta, pégala con Copiar consulta. No envíes datos personales ni claves.','rd-note'));
+  body.append(form,answerBox);renderAnswer();if(aiConfigured===undefined&&!aiChecking)checkConnection();else updateConnection();
+  const manual=el('details',undefined,'rd-card');manual.style.marginTop='14px';manual.append(el('summary','Fuentes y búsqueda manual (opcional)'));
+  const links=div('rd-actions');const linkWord=()=>q.value.trim()||'regalos personalizados';
+  links.append(anchor('Google Trends ↗','https://trends.google.com/trends/'),anchor('Buscar competencia ↗',searchUrl(linkWord()+' '+region.value)),anchor('Ideas visuales ↗',imageSearch(linkWord()+' diseño sublimación')),button('Registrar un hallazgo',()=>saveIdea({idea:linkWord().slice(0,180),nicho:'Familia',producto:'Taza',temporada:'Todo el año',evidencia:'Hipótesis'})));
+  const oldSync=q.oninput;q.oninput=()=>{oldSync();links.children[1].href=searchUrl(linkWord()+' '+region.value);links.children[2].href=imageSearch(linkWord()+' diseño sublimación')};
+  const oldRegion=region.onchange;region.onchange=()=>{oldRegion();links.children[1].href=searchUrl(linkWord()+' '+region.value)};
+  manual.append(links,el('p','Si una página no abre, usa Buscar fuente para localizar su versión actual.','rd-note'));
   const grid=div('rd-grid');
-  for(const x of D.sources){grid.append(card(x[1],el('span',x[0],'rd-pill'),el('p',x[2]),div('rd-actions',anchor('Abrir fuente ↗',x[3]),button('Guardar referencia',()=>saveIdea({idea:x[1]+' · '+x[5],nicho:x[4],producto:x[5],evidencia:x[0]==='Oferta local'?'Oferta observada':'Hipótesis',fuente:x[3],notas:x[2],temporada:'Todo el año'})))))}
-  body.append(grid,el('p','Método: contrastá al menos dos fuentes, anotá fecha y observaciones, probá una muestra o preventa y registrá consultas y pedidos reales.','rd-note'));
+  for(const x of D.sources)grid.append(card(x[1],el('span',x[0],'rd-pill'),el('p',x[2]),div('rd-actions',anchor('Abrir fuente ↗',x[3]),anchor('Buscar fuente ↗',searchUrl(x[1]+' Costa Rica '+x[5])),button('Guardar referencia',()=>saveIdea({idea:x[1]+' · '+x[5],nicho:x[4],producto:x[5],evidencia:x[0]==='Oferta local'?'Oferta observada':'Hipótesis',fuente:x[3],notas:x[2],temporada:'Todo el año'})))));
+  manual.append(grid);body.append(manual);
  }
  function inspiration(){
   heading('Biblioteca de inspiración','21 conceptos originales para comenzar; son hipótesis de diseño, no productos con demanda confirmada.');
